@@ -1,0 +1,100 @@
+
+# ==========================================
+# PlayDeck - Git Ignore
+# ==========================================
+
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build outputs
+dist/
+dist-electron/
+out/
+release/
+build/
+coverage/
+playwright-report/
+test-results/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+
+# User database and SQLite temporary files
+*.db
+*.db3
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+
+# User data and local application state
+user-data/
+userdata/
+data/local/
+runtime-data/
+local-data/
+app-data/
+
+# Backups and exports containing personal data
+backups/
+backup/
+*.bak
+*.backup
+*.dump
+
+# Logs and diagnostics
+logs/
+*.log
+diagnostics/
+diagnostic-reports/
+
+# User screenshots, downloaded images and caches
+user-screenshots/
+user-images/
+image-cache/
+cache/
+temp/
+tmp/
+
+# Local configuration
+*.local
+*.local.*
+electron-builder.local.yml
+
+# OS generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE and editor
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+*.suo
+*.user
+
+# Test artifacts
+.nyc_output/
+blob-report/
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
