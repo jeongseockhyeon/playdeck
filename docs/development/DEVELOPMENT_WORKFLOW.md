@@ -17,9 +17,10 @@
 
 ### 2.1 GitHub 저장소 생성 전
 1. 저장소 이름은 `playdeck`을 권장합니다. 설명은 `A local-first personal game library and launcher for Windows.` 정도로 간결하게 작성합니다.
-2. README, `.gitignore`, License를 GitHub UI에서 중복 생성하지 말고, 로컬 프로젝트 문서를 기준으로 일관되게 초기화합니다.
-3. 라이선스는 사용자 확인 후 `LICENSE`를 추가합니다.
-4. 공개 저장소라면 최초 Push 전 비밀정보, 개인 경로, 실제 게임 라이브러리 정보, 로그, 백업 파일, 빌드 산출물이 포함되지 않았는지 검사합니다.
+2. **저장소 공개 여부:** 초기 개발 단계에서는 `Private`으로 운영하고, MVP 안정화 이후 공개 전환을 검토합니다.
+3. README, `.gitignore`, License를 GitHub UI에서 중복 생성하지 말고, 로컬 프로젝트 문서를 기준으로 일관되게 초기화합니다.
+4. **라이선스:** `MIT` 라이선스(`LICENSE`)를 사용합니다.
+5. Push 전 비밀정보, 개인 경로, 실제 게임 라이브러리 정보, 로그, 백업 파일, 빌드 산출물이 포함되지 않았는지 검사합니다.
 
 ### 2.2 로컬 저장소 초기화 예시
 ```bash
@@ -69,6 +70,7 @@ Refs: <Task-ID or #issue>
 - 테스트 실패를 숨기거나 테스트를 삭제해 CI를 통과시키지 않습니다.
 - 사용자 데이터, DB, 백업, 로그, 인증정보를 커밋하지 않습니다.
 - PR은 하나의 목적을 가지며, `.github/PULL_REQUEST_TEMPLATE.md` 양식을 채웁니다.
+- **PR 병합 전략:** `Squash and merge`를 기본으로 사용합니다.
 
 ## 5. CI 파이프라인 구성 가이드 (`DEVOPS`)
 

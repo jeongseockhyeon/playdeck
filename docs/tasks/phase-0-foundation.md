@@ -7,20 +7,20 @@
 
 ## 1. 사전 결정 및 기획 정리 `[PM]`
 
-- [ ] **P0-PM-01** `[PM]` Phase 0 기술 선택지(`PROPOSED` ADR) 사용자 확정 조율
-  - **범위:**
-    - `ADR-010`: SQLite Driver(`better-sqlite3` 등) 및 Migration Runner 방식 확정
-    - `ADR-011`: Background 실행 방식(`Utility Process` vs `Worker Thread`) 방향 확인
-    - `ADR-012`: Logging 라이브러리(`electron-log` vs `Pino`) 후보 확정
-    - `ADR-001`: Modular Monolith 디렉터리/모듈 경계 합의
-    - 저장소 공개 여부(`Public`/`Private`), 라이선스(`LICENSE`), 병합 전략(`Squash`/`Merge Commit`) 확인
+- [x] **P0-PM-01** `[PM]` Phase 0 기술 선택지(`PROPOSED` ADR) 사용자 확정 조율
+  - **확정 내역:**
+    - `ADR-001`: `main/`, `preload/`, `renderer/`, `shared/` 최상위 분리 + `main/` 내부 계층·도메인 모듈화 (`ACCEPTED`)
+    - `ADR-010`: `better-sqlite3` + 자체 경량 SQL Migration Runner (`schema_migrations`, SHA-256 Checksum) (`ACCEPTED`)
+    - `ADR-011`: Electron `Utility Process` (`ACCEPTED`)
+    - `ADR-012`: `electron-log` v5 + 구조화 포맷 (`ACCEPTED`)
+    - 저장소/운영: `Private` 저장소, `MIT` 라이선스, `Squash and merge` PR 전략 (`DEVELOPMENT_WORKFLOW.md` 반영)
   - **완료 조건:** 사용자 확정 내용이 `docs/architecture/ADR.md` 및 `docs/development/DEVELOPMENT_WORKFLOW.md`에 반영됨
 
 ---
 
 ## 2. 저장소 및 개발/CI 환경 구축 `[DEVOPS]`
 
-- [ ] **P0-DO-01** `[DEVOPS]` Git 저장소 초기화 및 기본 브랜치(`main` / `dev`) 구성
+- [x] **P0-DO-01** `[DEVOPS]` Git 저장소 초기화 및 기본 브랜치(`main` / `dev`) 구성
   - **선행:** `P0-PM-01` 중 저장소/라이선스 결정
   - **범위:**
     - `git init -b main`, 민감정보/로컬 파일 포함 여부 점검(`.gitignore` 확인)

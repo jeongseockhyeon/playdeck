@@ -4,6 +4,10 @@
 
 ## 승인된 결정
 
+### ADR-001 — Modular Monolith
+**상태:** ACCEPTED  
+Electron 프로세스 경계(`main/`, `preload/`, `renderer/`, `shared/`)를 최상위로 분리하고, `main/` 내부에 계층형(Application/Domain/Infrastructure) 및 도메인 모듈 경계를 적용한 Modular Monolith 구조를 사용합니다.
+
 ### ADR-002 — SQLite 로컬 영속성
 **상태:** ACCEPTED  
 런처가 소유하는 로컬 데이터 저장소로 SQLite를 사용합니다.
@@ -32,27 +36,23 @@ MVP는 로컬에서 독립적으로 동작하며 외부 앱 연동에 의존하�
 **상태:** ACCEPTED  
 플랫폼 동기화는 사용자가 작성한 메타데이터나 선택한 아트워크를 덮어쓰지 않습니다.
 
-## 제안된 결정
+### ADR-010 — SQLite Driver 및 Migration 도구
+**상태:** ACCEPTED  
+SQLite Driver로 `better-sqlite3`를 사용하고, `schema_migrations` 테이블 기반 버전 및 SHA-256 Checksum을 관리하는 자체 경량 SQL Migration Runner를 사용합니다. (`VERIFY-05`, `VERIFY-06`에서 Windows/Electron 호환성 및 패키징을 검증합니다.)
 
-### ADR-001 — Modular Monolith
-**상태:** PROPOSED  
-계층 경계를 가진 Modular Monolith 구조를 권장합니다. 구현 계획에서 모듈 경계를 확정합니다.
+### ADR-011 — Background 실행 방식
+**상태:** ACCEPTED  
+작업 격리, 프로세스 안정성, 취소 처리를 위해 Electron `Utility Process` (`utilityProcess.fork`)를 기본 백그라운드 실행 방식으로 사용합니다. (`VERIFY-09`에서 세부 동작을 검증합니다.)
+
+### ADR-012 — Logging Library
+**상태:** ACCEPTED  
+Main/Renderer/Utility Process 환경 호환성과 일별 파일 로테이션을 위해 `electron-log` (v5)를 사용하고, 구조화 로그 포맷(시각, 레벨, 카테고리, 모듈, 이벤트 코드, Correlation ID)을 적용합니다.
+
+## 제안된 결정
 
 ### ADR-006 — Platform Adapter
 **상태:** PROPOSED  
 플랫폼별 기능 차이를 보존하는 공통 Adapter Interface를 사용합니다.
-
-### ADR-010 — SQLite Driver 및 Migration 도구
-**상태:** PROPOSED  
-better-sqlite3와 SQL Migration Runner를 후보로 검토합니다. Electron 호환성, 패키징, 성능, Migration 안전성을 검증합니다.
-
-### ADR-011 — Background 실행 방식
-**상태:** PROPOSED  
-Utility Process와 Worker Thread를 후보로 검토합니다. 프로세스 격리, IPC 복잡도, 취소, 성능을 기준으로 선택합니다.
-
-### ADR-012 — Logging Library
-**상태:** PROPOSED  
-electron-log 또는 Pino를 후보로 검토합니다. Rotation, 구조화 출력, Renderer/Main 동작, 진단 내보내기를 검증합니다.
 
 ### ADR-013 — 일관된 SQLite 백업
 **상태:** PROPOSED  

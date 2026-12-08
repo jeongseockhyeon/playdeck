@@ -12,7 +12,7 @@
 
 | Phase | 이름 | 상태 | 담당 중심 | 세부 태스크 문서 |
 |---|---|---|---|---|
-| **Phase 0** | 기반 구축 (저장소, App Shell, IPC, DB, 로깅, CI) | `READY` | PM / DEVOPS / DEV / QA | [phase-0-foundation.md](docs/tasks/phase-0-foundation.md) |
+| **Phase 0** | 기반 구축 (저장소, App Shell, IPC, DB, 로깅, CI) | `IN_PROGRESS` | PM / DEVOPS / DEV / QA | [phase-0-foundation.md](docs/tasks/phase-0-foundation.md) |
 | **Phase 1** | 핵심 라이브러리 (Steam/Epic 검색, 수동 등록, Grid, 실행) | `BACKLOG` | PM 세션에서 상세화 예정 | `PM` 세션에서 생성 |
 | **Phase 2** | 게임 경험 (상세 대시보드, 아트워크, 스크린샷, 태그) | `BACKLOG` | PM 세션에서 상세화 예정 | `PM` 세션에서 생성 |
 | **Phase 3** | 세션 추적 (프로세스 감시, 절전 제외, 복구, 통계) | `BACKLOG` | PM 세션에서 상세화 예정 | `PM` 세션에서 생성 |
