@@ -28,7 +28,7 @@
     - (원격 저장소 연결 시) `main`/`dev` 브랜치 보호 규칙 안내
   - **완료 조건:** `main`, `dev` 브랜치 존재 및 `.gitignore`가 DB/로그/백업/환경변수를 정상 제외함
 
-- [ ] **P0-DO-02** `[DEVOPS]` GitHub Actions 기본 CI 워크플로 구축
+- [x] **P0-DO-02** `[DEVOPS]` GitHub Actions 기본 CI 워크플로 구축
   - **선행:** `P0-DEV-01` (`package.json` 및 스크립트 생성)
   - **범위:**
     - `.github/workflows/ci.yml` 작성: 의존성 lockfile 검증 → ESLint → Type Check → Vitest → SQLite 스키마/Migration 검사
