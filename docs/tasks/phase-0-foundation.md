@@ -41,7 +41,7 @@
 
 > **주의:** 각 `[DEV]` 태스크는 구현 전 `/plan`으로 범위와 테스트 계획을 제시하고 사용자 승인을 받은 뒤 `feature/*` 브랜치에서 진행합니다.
 
-- [ ] **P0-DEV-01** `[DEV]` Electron + React + TypeScript 프로젝트 Scaffold (`electron-vite`)
+- [x] **P0-DEV-01** `[DEV]` Electron + React + TypeScript 프로젝트 Scaffold (`electron-vite`)
   - **선행:** `P0-PM-01` (모듈 경계 합의)
   - **범위:**
     - `package.json`, TypeScript 설정, ESLint/Prettier, Vitest 설정
