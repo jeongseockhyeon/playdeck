@@ -57,7 +57,7 @@
     - Zustand + TanStack Query 기본 연결 및 앱 Healthcheck/Version 조회 IPC 샘플 연결
   - **완료 조건:** IPC Allowlist 단위 테스트 통과, Renderer에서 Raw Node/IPC 접근 불가 확인
 
-- [ ] **P0-DEV-03** `[DEV]` SQLite 연결, 초기 스키마 적용 및 Migration Runner 구현
+- [x] **P0-DEV-03** `[DEV]` SQLite 연결, 초기 스키마 적용 및 Migration Runner 구현
   - **선행:** `P0-PM-01` (`ADR-010`), `P0-DEV-01`
   - **범위:**
     - Main Process 전용 DB 연결 관리자 구현 (Renderer/Worker 직접 접근 차단)
