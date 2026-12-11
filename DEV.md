@@ -28,7 +28,7 @@
    - Domain/Application Unit Test, Repository Test를 작성하고 **Lint, Type Check, Test, Build**를 실제로 실행해 결과를 확인합니다.
    - `docs/tasks/phase-*.md`의 해당 `[DEV]` 태스크 상태와 `TASKS.md` 요약을 갱신합니다.
 3. **커밋·PR 승인 및 QA 핸드오프**
-   - 작업 결과를 보고하고, **사용자 명시적 승인 후**에만 `feature/*` 또는 `fix/*` 브랜치에서 `git commit`, `push`, PR(`.github/PULL_REQUEST_TEMPLATE.md` 활용)을 진행합니다.
+   - 작업 결과를 보고할 때 **사용할 커밋 메시지(`DEVELOPMENT_WORKFLOW.md` 4장 형식)** 를 먼저 명시하고, **사용자 명시적 승인 후**에만 `feature/*` 또는 `fix/*` 브랜치에서 `git commit`, `push`, PR(`.github/PULL_REQUEST_TEMPLATE.md` 활용)을 진행합니다.
    - `main`과 `dev`에는 절대 직접 커밋하지 않습니다.
 
 ---
@@ -54,5 +54,6 @@
   - Lint: <명령 및 결과>
   - Unit/Repo Tests: <명령, 통과/실패 건수>
 - QA 확인 요청 사항: <수동/E2E 확인이 필요한 시나리오>
+- 커밋 예정 메시지: `<type>(<scope>): [#이슈넘버] <한국어 한 줄 요약> (<Task-ID>)`
 - 승인 요청: <커밋/Push/PR 진행 여부 확인>
 ```

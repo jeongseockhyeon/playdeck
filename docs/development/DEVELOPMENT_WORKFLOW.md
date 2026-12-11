@@ -47,24 +47,37 @@ git push -u origin main
 
 ## 3. 역할별 반복 개발 사이클
 
-1. **기획 및 태스크 분배 (`PM`):** 사용자와 Phase 목표/범위를 합의하고 `docs/tasks/phase-X.md`와 `TASKS.md`를 생성·갱신합니다.
-2. **계획 승인 (`/plan`):** `DEV`는 구현할 태스크를 파악한 뒤 `/plan` 등으로 변경 범위, 영향 파일, 테스트 계획을 제시하고 **사용자 승인**을 받습니다.
+1. **기획 및 태스크 분배 (`PM`):** 사용자와 Phase 목표/범위를 합의하고 `docs/tasks/phase-X.md`와 `TASKS.md`를 생성·갱신합니다. 필요 시 Phase 단위 GitHub Milestone 구성을 제안합니다.
+2. **계획 승인 (`/plan`) 및 이슈 연결:** `DEV`/`DEVOPS`는 구현할 태스크를 파악한 뒤 `/plan`으로 변경 범위, 영향 파일, 테스트 계획을 제시하고 **사용자 승인**을 받습니다. 작업 추적이 필요한 태스크는 착수 전(사용자 승인 후 또는 사용자 생성) GitHub Issue(`.github/ISSUE_TEMPLATE/task.yml` 참고, `phase-*.md`와 중복 작성 없이 핵심 범위·Task ID만 연결)를 생성해 `#이슈넘버`를 확보합니다.
 3. **브랜치 및 구현 (`DEV`):** 승인된 범위만 구현하고 Unit/Repository 테스트, Lint, Type Check를 실행한 뒤 결과를 보고합니다.
-4. **커밋·PR 승인 (`DEV` / 사용자):** 사용자 승인 후 커밋·Push·PR(`feature/*` → `dev`)을 진행합니다.
+4. **커밋 메시지 명시 및 승인 (`DEV` / `DEVOPS` / 사용자):** 커밋·Push 전 **실제 사용할 커밋 메시지를 사용자에게 먼저 명시**하고 승인을 받은 뒤 커밋·Push·PR(`feature/*` → `dev`)을 진행합니다.
 5. **검증 (`QA`):** `docs/tasks/phase-X.md`의 `[QA]` 태스크와 `VERIFICATION_REGISTER.md` 항목, 통합/E2E 흐름, 경계/복구 케이스를 검증하고 결함을 리포트합니다.
 6. **배포/인프라 (`DEVOPS`):** CI 파이프라인, Windows 패키징, 릴리스 준비를 수행하고, 사용자가 직접 MVP를 구동해 확인한 뒤 다음 Phase로 넘어갑니다.
 
 ## 4. Commit 및 PR 규칙
 
-권장 Commit 형식:
+커밋 메시지는 Conventional Commits를 기본으로 하되, 이슈 번호와 Task ID가 한눈에 보이도록 아래 형식을 사용합니다.
 
 ```text
-<type>(<scope>): <imperative summary>
-
-Refs: <Task-ID or #issue>
+<type>(<scope>): [#이슈넘버] <한국어 한 줄 구현 요약> (<Task-ID>)
 ```
 
-권장 type: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`, `ci`.
+- **type:** `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`, `ci`
+- **scope:**
+  - `be`: Main Process, SQLite/DB, Application/Domain, Utility Process 등 백엔드 성격 작업
+  - `fe`: Renderer React UI, 상태 관리, 스타일 등 프론트엔드 성격 작업
+  - `ipc`: Preload / Typed IPC 브리지 등 Main–Renderer 경계 작업
+  - `ci` / `infra` / `repo` / `docs`: GitHub Actions, 빌드·패키징, 저장소 설정, 문서 작업
+- **이슈 번호(`#이슈넘버`):** 연결된 GitHub Issue가 있을 때 반드시 포함하며, 단순 문서/핫픽스 등 이슈가 없는 경우 생략할 수 있습니다.
+- **요약 및 작업 번호:** 요약은 한국어 한 줄로 구현 내용을 명확히 적고, 괄호 안에 `(P0-DEV-02)`처럼 Task ID를 표기합니다.
+- **사전 명시 필수:** 에이전트는 `git commit` 실행 전 반드시 **커밋 예정 메시지**를 사용자에게 먼저 제시해 승인을 받아야 합니다.
+
+예시:
+```text
+feat(be): #12 SQLite 연결 및 체크섬 기반 마이그레이션 러너 구현 (P0-DEV-03)
+feat(fe): #15 5개 내비게이션 기본 Shell 레이아웃 구현 (P0-DEV-04)
+ci(infra): #10 GitHub Actions 기본 CI 워크플로 구축 (P0-DO-02)
+```
 
 - 한 커밋은 가능한 한 하나의 논리적 변경만 포함합니다.
 - 테스트 실패를 숨기거나 테스트를 삭제해 CI를 통과시키지 않습니다.
