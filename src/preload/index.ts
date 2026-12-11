@@ -1,4 +1,6 @@
-// Preload entry point.
-// Typed allowlist APIs will be exposed via contextBridge in P0-DEV-02.
-// Raw ipcRenderer must never be exposed to the renderer process.
-export {};
+import { contextBridge, ipcRenderer } from 'electron';
+import { createPlayDeckApi } from '@preload/api';
+
+const playDeckApi = createPlayDeckApi((channel, payload) => ipcRenderer.invoke(channel, payload));
+
+contextBridge.exposeInMainWorld('playdeck', playDeckApi);

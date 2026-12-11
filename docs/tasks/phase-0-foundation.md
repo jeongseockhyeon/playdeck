@@ -49,7 +49,7 @@
     - 보안 설정 고정: `contextIsolation=true`, `nodeIntegration=false`
   - **완료 조건:** `dev` 실행 시 창이 뜨고, Lint / Type Check / 기본 빌드 및 보안 설정 단위 검증 통과
 
-- [ ] **P0-DEV-02** `[DEV]` Typed Allowlist IPC 및 Preload 브리지 구현
+- [x] **P0-DEV-02** `[DEV]` Typed Allowlist IPC 및 Preload 브리지 구현
   - **선행:** `P0-DEV-01`
   - **범위:**
     - Preload에서 Allowlist 기반 Typed API 노출 (`ipcRenderer` 직접 노출 금지, 임의 SQL IPC 금지)
