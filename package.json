@@ -19,6 +19,7 @@
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
     "better-sqlite3": "^13.2.0",
+    "electron-log": "^5.4.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zod": "^4.6.7",
