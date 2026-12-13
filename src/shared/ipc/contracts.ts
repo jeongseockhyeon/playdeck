@@ -16,6 +16,23 @@ export interface AppVersionDto {
   node: string;
 }
 
+export type FatalStartupErrorCode =
+  'MIGRATION_CHECKSUM_MISMATCH' | 'DB_INTEGRITY_FAILED' | 'DB_INIT_FAILED';
+
+export interface FatalStartupErrorDto {
+  code: FatalStartupErrorCode;
+  title: string;
+  message: string;
+  preservedDataNotice: string;
+  recoveryHint: string;
+  logFilePath: string;
+}
+
+export interface AppBootstrapStatusDto {
+  ready: boolean;
+  fatalError: FatalStartupErrorDto | null;
+}
+
 /**
  * Narrow typed API exposed to the Renderer via contextBridge.
  */
@@ -23,5 +40,7 @@ export interface PlayDeckApi {
   app: {
     getHealth: () => Promise<IpcResult<AppHealthDto>>;
     getVersion: () => Promise<IpcResult<AppVersionDto>>;
+    getBootstrapStatus: () => Promise<IpcResult<AppBootstrapStatusDto>>;
+    quit: () => Promise<IpcResult<{ quitting: boolean }>>;
   };
 }

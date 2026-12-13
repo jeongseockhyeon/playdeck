@@ -39,6 +39,16 @@ describe('App', () => {
           ok: true,
           correlationId: 'cid-version',
           data: { name: 'PlayDeck', version: '0.1.0', electron: '35.7.5', node: '22.0.0' }
+        }),
+        getBootstrapStatus: vi.fn().mockResolvedValue({
+          ok: true,
+          correlationId: 'cid-bootstrap',
+          data: { ready: true, fatalError: null }
+        }),
+        quit: vi.fn().mockResolvedValue({
+          ok: true,
+          correlationId: 'cid-quit',
+          data: { quitting: true }
         })
       }
     };

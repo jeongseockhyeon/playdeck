@@ -4,7 +4,9 @@
  */
 export const IPC_CHANNELS = {
   APP_GET_HEALTH: 'app:getHealth',
-  APP_GET_VERSION: 'app:getVersion'
+  APP_GET_VERSION: 'app:getVersion',
+  APP_GET_BOOTSTRAP_STATUS: 'app:getBootstrapStatus',
+  APP_QUIT: 'app:quit'
 } as const;
 
 export type AllowedIpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

@@ -1,16 +1,20 @@
 import { app, BrowserWindow } from 'electron';
-import { bootstrapDatabase } from '@main/infrastructure/database/bootstrapDatabase';
-import type { SqliteDatabaseManager } from '@main/infrastructure/database/sqliteConnection';
+import { StartupCoordinator } from '@main/app/startupCoordinator';
 import { registerAppIpcHandlers } from '@main/ipc/handlers/appIpcHandlers';
 import { createMainWindow } from '@main/window/createMainWindow';
 
-let databaseManager: SqliteDatabaseManager | null = null;
+let startupCoordinator: StartupCoordinator | null = null;
 
 app.whenReady().then(() => {
-  const { dbManager } = bootstrapDatabase(app.getPath('userData'));
-  databaseManager = dbManager;
+  startupCoordinator = new StartupCoordinator({
+    userDataPath: app.getPath('userData')
+  });
+  startupCoordinator.initialize();
 
-  registerAppIpcHandlers();
+  registerAppIpcHandlers({
+    getBootstrapStatus: () => startupCoordinator?.getStatus() ?? { ready: false, fatalError: null }
+  });
+
   createMainWindow();
 
   app.on('activate', () => {
@@ -20,13 +24,13 @@ app.whenReady().then(() => {
   });
 });
 
-app.on('will-quit', () => {
-  databaseManager?.close();
-  databaseManager = null;
-});
-
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit();
   }
+});
+
+app.on('will-quit', () => {
+  startupCoordinator?.shutdown();
+  startupCoordinator = null;
 });
