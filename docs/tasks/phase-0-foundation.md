@@ -66,7 +66,7 @@
     - Transaction Manager / 기본 Repository 경계 골격 구현
   - **완료 조건:** 빈 DB에서 초기 스키마 Migration 성공, 재실행 시 멱등성(idempotency) 및 `PRAGMA foreign_key_check`/`integrity_check` 통과 (Repository Test 포함)
 
-- [ ] **P0-DEV-04** `[DEV]` 구조화 로깅, 오류 모델 및 기본 앱 Shell UI 골격
+- [x] **P0-DEV-04** `[DEV]` 구조화 로깅, 오류 모델 및 기본 앱 Shell UI 골격
   - **선행:** `P0-PM-01` (`ADR-012`), `P0-DEV-02`, `P0-DEV-03`
   - **범위:**
     - 일별 구조화 로그(시각, 레벨, 카테고리, 모듈, 이벤트 코드, Correlation ID) 및 `application_log_files` 메타데이터 기록 골격

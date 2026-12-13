@@ -1,32 +1,44 @@
-import { APP_NAME } from '@shared/constants/app';
-import { useAppHealth, useAppVersion } from '@renderer/hooks/useAppStatus';
-import { useUiStore } from '@renderer/stores/uiStore';
+import { EmptyState } from '@renderer/components/feedback/EmptyState';
+import { FatalErrorScreen } from '@renderer/components/feedback/FatalErrorScreen';
+import { AppShell } from '@renderer/components/layout/AppShell';
+import { useAppBootstrapStatus } from '@renderer/hooks/useAppStatus';
 
 export function App(): React.JSX.Element {
-  const healthQuery = useAppHealth();
-  const versionQuery = useAppVersion();
-  const isSidebarCollapsed = useUiStore((state) => state.isSidebarCollapsed);
-  const toggleSidebar = useUiStore((state) => state.toggleSidebar);
+  const bootstrapQuery = useAppBootstrapStatus();
 
-  return (
-    <main>
-      <h1>{APP_NAME}</h1>
-      <p>Local-first PC game library launcher</p>
+  if (bootstrapQuery.isLoading) {
+    return (
+      <main className="main-content">
+        <EmptyState title="PlayDeck" description="애플리케이션 상태를 확인하고 있습니다..." />
+      </main>
+    );
+  }
 
-      <section aria-label="Application status">
-        <p data-testid="app-version">
-          Version: {versionQuery.data ? `v${versionQuery.data.version}` : 'Loading...'}
-        </p>
-        <p data-testid="app-health">
-          Health: {healthQuery.data ? healthQuery.data.status : 'Checking...'}
-        </p>
-      </section>
+  if (bootstrapQuery.isError) {
+    return (
+      <main className="main-content">
+        <EmptyState
+          title="초기화 상태를 불러올 수 없습니다"
+          description="Main Process와의 통신에 실패했습니다."
+          hint="앱을 다시 실행해 주세요."
+        />
+      </main>
+    );
+  }
 
-      <button type="button" onClick={toggleSidebar}>
-        {isSidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-      </button>
-    </main>
-  );
+  const bootstrapStatus = bootstrapQuery.data;
+  if (bootstrapStatus && !bootstrapStatus.ready && bootstrapStatus.fatalError) {
+    return (
+      <FatalErrorScreen
+        error={bootstrapStatus.fatalError}
+        onQuit={() => {
+          void window.playdeck?.app.quit();
+        }}
+      />
+    );
+  }
+
+  return <AppShell />;
 }
 
 export default App;
