@@ -19,7 +19,9 @@ export function createPlayDeckApi(invoker: IpcInvoker): PlayDeckApi {
   return {
     app: {
       getHealth: () => invokeAllowlisted(invoker, IPC_CHANNELS.APP_GET_HEALTH),
-      getVersion: () => invokeAllowlisted(invoker, IPC_CHANNELS.APP_GET_VERSION)
+      getVersion: () => invokeAllowlisted(invoker, IPC_CHANNELS.APP_GET_VERSION),
+      getBootstrapStatus: () => invokeAllowlisted(invoker, IPC_CHANNELS.APP_GET_BOOTSTRAP_STATUS),
+      quit: () => invokeAllowlisted(invoker, IPC_CHANNELS.APP_QUIT)
     }
   };
 }
