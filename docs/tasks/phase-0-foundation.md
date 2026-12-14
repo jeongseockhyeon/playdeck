@@ -78,14 +78,14 @@
 
 ## 4. 기술 검증 및 Phase 0 QA `[QA]`
 
-- [ ] **P0-QA-01** `[QA]` SQLite 및 Migration 기술 검증 (`VERIFY-05`, `VERIFY-06`)
+- [x] **P0-QA-01** `[QA]` SQLite 및 Migration 기술 검증 (`VERIFY-05`, `VERIFY-06`)
   - **선행:** `P0-DEV-03`
   - **범위:**
     - Windows 대상 환경에서 SQLite 버전, WAL 동작, JSON 함수(`json_valid`), Checksum/재실행/오류 복구 동작 검증
     - `docs/development/VERIFICATION_REGISTER.md`에 테스트 환경·버전·관찰 결과 기록
   - **완료 조건:** `VERIFY-05`, `VERIFY-06` 검증 기록 완료 및 Blocking 결함 없음
 
-- [ ] **P0-QA-02** `[QA]` Phase 0 보안 경계 및 앱 기동 Smoke/E2E 검증
+- [x] **P0-QA-02** `[QA]` Phase 0 보안 경계 및 앱 기동 Smoke/E2E 검증
   - **선행:** `P0-DEV-02`, `P0-DEV-04`
   - **범위:**
     - Electron 실행 시 `contextIsolation`/`nodeIntegration` 보안 설정, Allowlist 외 채널 차단, DB Main 단독 접근 경계 점검
