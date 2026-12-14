@@ -105,4 +105,66 @@ describe('MigrationRunner', () => {
     expect(secondBoot.migrationResult.appliedVersions).toEqual([]);
     expect(secondBoot.migrationResult.skippedVersions).toEqual([1]);
   });
+
+  it('applies incremental v2 migration while preserving existing v1 data', () => {
+    const dbManager = new SqliteDatabaseManager();
+    managers.push(dbManager);
+    const db = dbManager.open(':memory:');
+    const runner = new MigrationRunner(dbManager);
+
+    runner.run(INITIAL_MIGRATIONS);
+    db.prepare(
+      'INSERT INTO app_settings (key, value_json, category, updated_at) VALUES (?, ?, ?, ?)'
+    ).run('ui.theme', '"dark"', 'ui', new Date().toISOString());
+
+    const v2Migration = {
+      version: 2,
+      name: '002_add_qa_probe_table',
+      sql: 'CREATE TABLE qa_probe (id INTEGER PRIMARY KEY, label TEXT NOT NULL);'
+    };
+
+    const upgradeResult = runner.run([...INITIAL_MIGRATIONS, v2Migration]);
+    expect(upgradeResult.appliedVersions).toEqual([2]);
+    expect(upgradeResult.skippedVersions).toEqual([1]);
+    expect(upgradeResult.integrity.ok).toBe(true);
+
+    const saved = db
+      .prepare('SELECT value_json FROM app_settings WHERE key = ?')
+      .get('ui.theme') as { value_json: string };
+    expect(saved.value_json).toBe('"dark"');
+  });
+
+  it('rolls back partial DDL/DML and skips schema_migrations entry when a migration fails', () => {
+    const dbManager = new SqliteDatabaseManager();
+    managers.push(dbManager);
+    const db = dbManager.open(':memory:');
+    const runner = new MigrationRunner(dbManager);
+
+    runner.run(INITIAL_MIGRATIONS);
+
+    const brokenV2 = {
+      version: 2,
+      name: '002_broken_migration',
+      sql: `
+        CREATE TABLE qa_broken_temp (id INTEGER PRIMARY KEY);
+        INSERT INTO qa_broken_temp (id) VALUES (1);
+        INVALID SQL STATEMENT;
+      `
+    };
+
+    expect(() => runner.run([...INITIAL_MIGRATIONS, brokenV2])).toThrow();
+
+    const tempTable = db
+      .prepare(
+        "SELECT count(*) AS cnt FROM sqlite_master WHERE type = 'table' AND name = 'qa_broken_temp'"
+      )
+      .get() as { cnt: number };
+    const recordedV2 = db
+      .prepare('SELECT count(*) AS cnt FROM schema_migrations WHERE version = 2')
+      .get() as { cnt: number };
+
+    expect(tempTable.cnt).toBe(0);
+    expect(recordedV2.cnt).toBe(0);
+    expect(dbManager.checkIntegrity().ok).toBe(true);
+  });
 });

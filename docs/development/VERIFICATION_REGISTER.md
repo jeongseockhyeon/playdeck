@@ -8,8 +8,8 @@
 | VERIFY-02 | Epic | Manifest 검색, 설치 경로, 실행 방식 | DEV / QA | 높음 |
 | VERIFY-03 | Process | 다중 프로세스 게임 생명주기 및 신뢰할 수 있는 종료 판정 | DEV / QA | 높음 |
 | VERIFY-04 | Power | 절전/최대 절전 제외 및 복귀 복구 | DEV / QA | 높음 |
-| VERIFY-05 | SQLite | 최소 지원 버전, WAL 동작, JSON 함수, Snapshot 방식 | DEV / QA | 높음 |
-| VERIFY-06 | Migration | Driver, Migration Runner, Checksum, 업그레이드/롤백 전략 | DEV / QA | 높음 |
+| VERIFY-05 | SQLite | 최소 지원 버전, WAL 동작, JSON 함수, Snapshot 방식 | DEV / QA | 높음 (`VERIFIED`) |
+| VERIFY-06 | Migration | Driver, Migration Runner, Checksum, 업그레이드/롤백 전략 | DEV / QA | 높음 (`VERIFIED`) |
 | VERIFY-07 | Update | 다운로드 재개, 설치 실패, 롤백 가능성 | DEVOPS / QA | 중간 |
 | VERIFY-08 | Metadata | 외부 메타데이터 제공자, API 약관, Rate Limit, 매칭 품질 | PM / DEV | 중간 |
 | VERIFY-09 | Worker | 작업 격리 및 취소를 위한 Utility Process vs Worker Thread | DEV | 중간 |
@@ -30,3 +30,42 @@
 ## 배포 차단 검증
 
 기능을 배포하기 전에 해당 기능과 관련된 높음(High) 우선순위 항목을 해결해야 합니다. 지원하지 않는 플랫폼 기능은 제품 동작과 UI에서 명시해야 합니다.
+
+---
+
+## 검증 기록 (`P0-QA-01`)
+
+### VERIFY-05: SQLite 환경, WAL, JSON 함수, Snapshot 방식 (`2026-12-14`)
+
+- **검증 환경:** Windows 11 (`win32 10.0.26300 x64`), Node `v26.13.0`, Electron `35.7.5` (내장 Node `v22.16.0`, ABI `133`), `better-sqlite3@13.2.0`, SQLite `3.54.1`
+- **실험 및 재현 단계:**
+  1. `SqliteDatabaseManager` 및 `better-sqlite3`로 임시 파일 기반 DB를 열어 `SELECT sqlite_version()`, `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = WAL` 실행
+  2. WAL 활성 상태에서 `-wal`/`-shm` 파일 생성 확인 및 `readonly` 동시 연결 조회 확인
+  3. `CHECK (json_valid(meta_json))` 및 `json_extract` 동작 확인
+  4. WAL 활성 상태에서 `db.backup()` 및 `VACUUM INTO`로 스냅샷 생성 후 `PRAGMA integrity_check` 및 데이터 건수 검증
+  5. `db.close()` 호출 후 `-wal`/`-shm` 정리 확인
+- **관찰 결과:**
+  - 시스템 Node(`v26.13.0`)와 Electron 런타임(`v22.16.0`, ABI `133`) 모두에서 `better-sqlite3@13.2.0`가 SQLite `3.54.1`로 정상 로드·실행됨
+  - `PRAGMA foreign_keys = ON` 적용 시 FK 위반 `INSERT`가 `FOREIGN KEY constraint failed`로 차단됨 (`sqliteConnection.test.ts` 및 경험적 실행 일치)
+  - 파일 DB에서 `journal_mode = wal`이 활성화되며 열린 동안 `-wal`, `-shm` 생성, `readonly` 동시 읽기 성공, `close()` 후 `-wal`/`-shm` 정리 확인
+  - `json_valid` CHECK 제약이 잘못된 JSON(`'{invalid'`)을 거부하고 `json_extract`가 정상 값을 반환함
+  - WAL 활성 상태에서 `db.backup()` 및 `VACUUM INTO` 모두 `integrity_check = ok`, 데이터 건수 일치 스냅샷을 생성함 (Phase 4 백업 구현 시 단순 파일 복사 대신 사용 가능)
+- **문서화 동작 vs 경험적 관찰 구분:**
+  - 문서상 WAL 모드에서 단순 파일 복사를 금지한 원칙에 대해, `db.backup()` 및 `VACUUM INTO` 두 방식 모두 WAL 활성 중 무결한 스냅샷 생성이 가능함을 Windows 실측으로 확인함
+
+### VERIFY-06: Migration Driver, Runner, Checksum, 업그레이드/롤백 (`2026-12-14`)
+
+- **검증 환경:** 상동 (`better-sqlite3@13.2.0`, `Vitest v3.2.7`, `migrationRunner.test.ts` 6개 테스트 및 Node/Electron 런타임 확인)
+- **실험 및 재현 단계:**
+  1. 빈 DB에서 `001_initial_schema.sql` 실행 후 `sqlite_master` 테이블/트리거 수 및 `PRAGMA foreign_key_check`/`integrity_check` 확인
+  2. 동일 마이그레이션 재실행으로 멱등성 및 기존 데이터(`app_settings`) 보존 확인
+  3. SQL 변조 시 `MigrationChecksumMismatchError` 발생 확인
+  4. v1 데이터 존재 상태에서 v2 마이그레이션 추가 적용(업그레이드) 및 데이터 보존 확인
+  5. 중간에 오류 SQL이 포함된 v2 마이그레이션 실행 시 트랜잭션 롤백(`qa_broken_temp` 미생성, `schema_migrations` v2 미기록, `integrity_check = ok`) 확인
+- **관찰 결과:**
+  - 초기 스키마 적용 시 33개 테이블, 5개 트리거 생성 및 `integrity_check = ok` 통과
+  - 재실행 시 `appliedVersions = []`, `skippedVersions = [1]`로 멱등 동작
+  - SHA-256 Checksum 불일치 시 `MigrationChecksumMismatchError`로 즉시 차단됨
+  - v1 → v2 업그레이드 시 기존 데이터 보존, 실패한 v2 마이그레이션은 SQLite 트랜잭션 DDL 롤백으로 부분 반영 없이 원복됨 (`migrationRunner.test.ts` 6/6 PASS)
+- **문서화 동작 vs 경험적 관찰 구분:**
+  - `ADR-010`에 정의된 Forward-only + SHA-256 Checksum 구조는 실패 시 트랜잭션 롤백까지 정상 동작함을 확인함. 단, 적용 완료된 버전의 스키마 다운그레이드(`down` SQL)는 현재 Runner 범위 외이며(Forward-only), Phase 4 복구 전략은 사전 안전 백업 스냅샷 복원에 의존함.
