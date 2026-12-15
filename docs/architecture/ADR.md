@@ -24,6 +24,10 @@ Renderer와 Background Worker는 SQLite에 직접 연결하지 않습니다. Mai
 **상태:** ACCEPTED  
 Persistence는 Repository 뒤에 두고 비즈니스 Workflow는 Application Service에서 처리합니다.
 
+### ADR-006 — Platform Adapter
+**상태:** ACCEPTED  
+Steam, Epic Games, Manual(직접 등록) 어댑터는 공통 `PlatformAdapter` 인터페이스를 구현하되, 지원 기능 여부를 `capabilities` 플래그로 명시적으로 선언하여 플랫폼별 기능 차이를 보존합니다. 플랫폼별 구현과 오류 처리(`PlatformAdapterError`)는 각 어댑터 내부에 격리하며, 검색·연결 실패가 기존 라이브러리/사용자 데이터를 삭제하지 않도록 합니다.
+
 ### ADR-007 — Local-first
 **상태:** ACCEPTED  
 MVP는 로컬에서 독립적으로 동작하며 외부 앱 연동에 의존하지 않습니다.
@@ -49,10 +53,6 @@ SQLite Driver로 `better-sqlite3`를 사용하고, `schema_migrations` 테이블
 Main/Renderer/Utility Process 환경 호환성과 일별 파일 로테이션을 위해 `electron-log` (v5)를 사용하고, 구조화 로그 포맷(시각, 레벨, 카테고리, 모듈, 이벤트 코드, Correlation ID)을 적용합니다.
 
 ## 제안된 결정
-
-### ADR-006 — Platform Adapter
-**상태:** PROPOSED  
-플랫폼별 기능 차이를 보존하는 공통 Adapter Interface를 사용합니다.
 
 ### ADR-013 — 일관된 SQLite 백업
 **상태:** PROPOSED  
