@@ -12,6 +12,14 @@ const sharedAliases = {
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/main/index.ts'),
+          discoveryWorker: resolve('src/main/workers/discoveryWorker.ts')
+        }
+      }
+    },
     resolve: {
       alias: {
         '@shared': sharedAliases['@shared'],

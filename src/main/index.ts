@@ -1,15 +1,19 @@
 import { app, BrowserWindow } from 'electron';
 import { StartupCoordinator } from '@main/app/startupCoordinator';
+import { BackgroundTaskCoordinator } from '@main/application/background/backgroundTaskCoordinator';
 import { registerAppIpcHandlers } from '@main/ipc/handlers/appIpcHandlers';
 import { createMainWindow } from '@main/window/createMainWindow';
 
 let startupCoordinator: StartupCoordinator | null = null;
+let backgroundTaskCoordinator: BackgroundTaskCoordinator | null = null;
 
 app.whenReady().then(() => {
   startupCoordinator = new StartupCoordinator({
     userDataPath: app.getPath('userData')
   });
   startupCoordinator.initialize();
+
+  backgroundTaskCoordinator = new BackgroundTaskCoordinator();
 
   registerAppIpcHandlers({
     getBootstrapStatus: () => startupCoordinator?.getStatus() ?? { ready: false, fatalError: null }
@@ -31,6 +35,8 @@ app.on('window-all-closed', () => {
 });
 
 app.on('will-quit', () => {
+  void backgroundTaskCoordinator?.shutdownAll();
+  backgroundTaskCoordinator = null;
   startupCoordinator?.shutdown();
   startupCoordinator = null;
 });
