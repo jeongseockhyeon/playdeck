@@ -18,7 +18,7 @@
 
 ## 2. 인프라 및 E2E 테스트 기반 `[DEVOPS]`
 
-- [ ] **P1-DO-01** `[DEVOPS]` Playwright Electron E2E 테스트 환경 구성 및 CI 연동
+- [x] **P1-DO-01** `[DEVOPS]` Playwright Electron E2E 테스트 환경 구성 및 CI 연동
   - **선행:** Phase 0 완료
   - **범위:**
     - `playwright` devDependency 추가 및 Electron 앱 기동 E2E 설정/스크립트(`test:e2e` 등) 구성

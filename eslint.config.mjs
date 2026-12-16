@@ -7,12 +7,20 @@ import prettierConfig from 'eslint-config-prettier';
 
 export default tseslint.config(
   {
-    ignores: ['out/**', 'dist/**', 'dist-electron/**', 'node_modules/**', 'coverage/**']
+    ignores: [
+      'out/**',
+      'dist/**',
+      'dist-electron/**',
+      'node_modules/**',
+      'coverage/**',
+      'playwright-report/**',
+      'test-results/**'
+    ]
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['src/main/**/*.ts', 'src/preload/**/*.ts', 'src/shared/**/*.ts', '*.ts'],
+    files: ['src/main/**/*.ts', 'src/preload/**/*.ts', 'src/shared/**/*.ts', 'e2e/**/*.ts', '*.ts'],
     languageOptions: {
       globals: {
         ...globals.node
