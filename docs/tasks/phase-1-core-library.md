@@ -38,7 +38,7 @@
     - 중복/겹치는 검색 작업 방지, 앱 종료 시 안전 중단/취소 처리 (`FEATURES.md` 1장)
   - **완료 조건:** 작업 상태 전이/중복 방지/취소 Unit Test 통과 및 `VERIFY-09` 검증 준비 완료
 
-- [ ] **P1-DEV-02** `[DEV]` Steam 및 Epic Games 로컬 검색 Platform Adapter 구현
+- [x] **P1-DEV-02** `[DEV]` Steam 및 Epic Games 로컬 검색 Platform Adapter 구현
   - **선행:** `P1-PM-01` (`ADR-006`), `P1-DEV-01`
   - **범위:**
     - Windows 로컬 Steam 라이브러리(`libraryfolders.vdf`, `appmanifest_*.acf` 등) 검색 Adapter 구현

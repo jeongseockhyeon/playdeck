@@ -1,8 +1,12 @@
+import { DiscoveryOrchestrator } from '@main/application/discovery/discoveryOrchestrator';
+import { EpicPlatformAdapter } from '@main/infrastructure/platforms/epic/epicPlatformAdapter';
+import { SteamPlatformAdapter } from '@main/infrastructure/platforms/steam/steamPlatformAdapter';
 import type {
   BackgroundTaskProgress,
   WorkerInboundMessage,
   WorkerOutboundMessage
 } from '@shared/background/types';
+import type { DiscoveryBatchResult } from '@shared/platforms/types';
 
 export interface WorkerPort {
   on: (event: 'message', listener: (event: { data: unknown }) => void) => void;
@@ -19,20 +23,39 @@ export type DiscoveryWorkHandler = (
   context: DiscoveryWorkerContext
 ) => Promise<unknown> | unknown;
 
-const defaultDiscoveryHandler: DiscoveryWorkHandler = async (_payload, context) => {
-  context.reportProgress({ current: 0, total: 0, stage: 'ready' });
-  if (context.isCancelled()) {
-    return { cancelled: true };
-  }
-  return { discoveredItems: [] };
-};
+export interface DiscoveryWorkerPayload {
+  steamRootPath?: string;
+  epicManifestsDir?: string;
+}
+
+export async function runPlatformDiscoveryWork(
+  payload: unknown,
+  context: DiscoveryWorkerContext
+): Promise<DiscoveryBatchResult> {
+  const options = (payload && typeof payload === 'object' ? payload : {}) as DiscoveryWorkerPayload;
+  const orchestrator = new DiscoveryOrchestrator([
+    new SteamPlatformAdapter({ steamRootPath: options.steamRootPath }),
+    new EpicPlatformAdapter({ manifestsDir: options.epicManifestsDir })
+  ]);
+
+  return orchestrator.runDiscovery({
+    isCancelled: context.isCancelled,
+    onPlatformStarted: (platformKey, index, total) => {
+      context.reportProgress({
+        current: index,
+        total,
+        stage: platformKey
+      });
+    }
+  });
+}
 
 /**
  * Attaches the discovery worker message loop to a Utility Process parentPort.
  */
 export function attachDiscoveryWorker(
   port: WorkerPort,
-  handler: DiscoveryWorkHandler = defaultDiscoveryHandler
+  handler: DiscoveryWorkHandler = runPlatformDiscoveryWork
 ): void {
   const cancelledTasks = new Set<string>();
 
