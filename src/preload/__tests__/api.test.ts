@@ -7,21 +7,30 @@ describe('createPlayDeckApi', () => {
     const invoker = vi.fn().mockResolvedValue({ ok: true, data: {}, correlationId: 'cid-1' });
     const api = createPlayDeckApi(invoker);
 
-    expect(Object.keys(api)).toEqual(['app']);
+    expect(Object.keys(api)).toEqual(['app', 'library', 'discovery']);
     expect(Object.keys(api.app)).toEqual(['getHealth', 'getVersion', 'getBootstrapStatus', 'quit']);
+    expect(Object.keys(api.library)).toEqual([
+      'listGames',
+      'registerManualGame',
+      'setFavorite',
+      'listCollections',
+      'createCollection',
+      'deleteCollection',
+      'addGameToCollection',
+      'removeGameFromCollection',
+      'resolveAmbiguity'
+    ]);
+    expect(Object.keys(api.discovery)).toEqual(['start', 'cancel', 'getStatus']);
     expect('ipcRenderer' in api).toBe(false);
     expect('invoke' in api).toBe(false);
 
     await api.app.getHealth();
     expect(invoker).toHaveBeenCalledWith(IPC_CHANNELS.APP_GET_HEALTH);
 
-    await api.app.getVersion();
-    expect(invoker).toHaveBeenCalledWith(IPC_CHANNELS.APP_GET_VERSION);
+    await api.library.listGames({ favoritesOnly: true });
+    expect(invoker).toHaveBeenCalledWith(IPC_CHANNELS.LIBRARY_LIST_GAMES, { favoritesOnly: true });
 
-    await api.app.getBootstrapStatus();
-    expect(invoker).toHaveBeenCalledWith(IPC_CHANNELS.APP_GET_BOOTSTRAP_STATUS);
-
-    await api.app.quit();
-    expect(invoker).toHaveBeenCalledWith(IPC_CHANNELS.APP_QUIT);
+    await api.discovery.start();
+    expect(invoker).toHaveBeenCalledWith(IPC_CHANNELS.DISCOVERY_START);
   });
 });

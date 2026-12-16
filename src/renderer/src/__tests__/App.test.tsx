@@ -33,6 +33,22 @@ function setupMockBridge(
         data: bootstrapStatus
       }),
       quit: quitMock
+    },
+    library: {
+      listGames: vi.fn(),
+      registerManualGame: vi.fn(),
+      setFavorite: vi.fn(),
+      listCollections: vi.fn(),
+      createCollection: vi.fn(),
+      deleteCollection: vi.fn(),
+      addGameToCollection: vi.fn(),
+      removeGameFromCollection: vi.fn(),
+      resolveAmbiguity: vi.fn()
+    },
+    discovery: {
+      start: vi.fn(),
+      cancel: vi.fn(),
+      getStatus: vi.fn()
     }
   };
 

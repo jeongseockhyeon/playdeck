@@ -3,12 +3,16 @@ import type { PlayDeckApi } from '@shared/ipc/contracts';
 
 export type IpcInvoker = (channel: AllowedIpcChannel, payload?: unknown) => Promise<unknown>;
 
-function invokeAllowlisted<T>(invoker: IpcInvoker, channel: AllowedIpcChannel): Promise<T> {
+function invokeAllowlisted<T>(
+  invoker: IpcInvoker,
+  channel: AllowedIpcChannel,
+  payload?: unknown
+): Promise<T> {
   if (!isAllowedIpcChannel(channel)) {
     return Promise.reject(new Error(`Blocked non-allowlisted IPC channel: ${String(channel)}`));
   }
 
-  return invoker(channel) as Promise<T>;
+  return (payload === undefined ? invoker(channel) : invoker(channel, payload)) as Promise<T>;
 }
 
 /**
@@ -22,6 +26,35 @@ export function createPlayDeckApi(invoker: IpcInvoker): PlayDeckApi {
       getVersion: () => invokeAllowlisted(invoker, IPC_CHANNELS.APP_GET_VERSION),
       getBootstrapStatus: () => invokeAllowlisted(invoker, IPC_CHANNELS.APP_GET_BOOTSTRAP_STATUS),
       quit: () => invokeAllowlisted(invoker, IPC_CHANNELS.APP_QUIT)
+    },
+    library: {
+      listGames: (options) => invokeAllowlisted(invoker, IPC_CHANNELS.LIBRARY_LIST_GAMES, options),
+      registerManualGame: (input) =>
+        invokeAllowlisted(invoker, IPC_CHANNELS.LIBRARY_REGISTER_MANUAL_GAME, input),
+      setFavorite: (gameId, isFavorite) =>
+        invokeAllowlisted(invoker, IPC_CHANNELS.LIBRARY_SET_FAVORITE, { gameId, isFavorite }),
+      listCollections: () => invokeAllowlisted(invoker, IPC_CHANNELS.LIBRARY_LIST_COLLECTIONS),
+      createCollection: (input) =>
+        invokeAllowlisted(invoker, IPC_CHANNELS.LIBRARY_CREATE_COLLECTION, input),
+      deleteCollection: (collectionId) =>
+        invokeAllowlisted(invoker, IPC_CHANNELS.LIBRARY_DELETE_COLLECTION, { collectionId }),
+      addGameToCollection: (collectionId, gameId) =>
+        invokeAllowlisted(invoker, IPC_CHANNELS.LIBRARY_ADD_GAME_TO_COLLECTION, {
+          collectionId,
+          gameId
+        }),
+      removeGameFromCollection: (collectionId, gameId) =>
+        invokeAllowlisted(invoker, IPC_CHANNELS.LIBRARY_REMOVE_GAME_FROM_COLLECTION, {
+          collectionId,
+          gameId
+        }),
+      resolveAmbiguity: (input) =>
+        invokeAllowlisted(invoker, IPC_CHANNELS.LIBRARY_RESOLVE_AMBIGUITY, input)
+    },
+    discovery: {
+      start: () => invokeAllowlisted(invoker, IPC_CHANNELS.DISCOVERY_START),
+      cancel: () => invokeAllowlisted(invoker, IPC_CHANNELS.DISCOVERY_CANCEL),
+      getStatus: () => invokeAllowlisted(invoker, IPC_CHANNELS.DISCOVERY_GET_STATUS)
     }
   };
 }

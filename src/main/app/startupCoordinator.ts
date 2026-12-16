@@ -103,6 +103,10 @@ export class StartupCoordinator {
     return this.logger;
   }
 
+  getDatabaseManager(): SqliteDatabaseManager | null {
+    return this.dbManager;
+  }
+
   shutdown(): void {
     this.logger?.info('APP', 'StartupCoordinator', 'APP_SHUTDOWN', 'Shutting down PlayDeck');
     this.logger?.detachDatabase();
