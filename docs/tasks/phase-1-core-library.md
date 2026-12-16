@@ -31,7 +31,7 @@
 
 > **주의:** 각 `[DEV]` 태스크는 구현 전 `/plan`으로 범위와 테스트 계획을 제시하고 사용자 승인을 받은 뒤 `dev`에서 분기한 `feature/*` 브랜치에서 진행합니다. 커밋 전 `DEVELOPMENT_WORKFLOW.md` 4장에 따라 커밋 예정 메시지를 먼저 명시합니다.
 
-- [ ] **P1-DEV-01** `[DEV]` 백그라운드 작업 조정기 (`Utility Process`) 및 검색 생명주기 구현
+- [x] **P1-DEV-01** `[DEV]` 백그라운드 작업 조정기 (`Utility Process`) 및 검색 생명주기 구현
   - **선행:** `ADR-011` (`ACCEPTED`), `P1-PM-01`
   - **범위:**
     - Electron `Utility Process` 기반 백그라운드 워커 실행·메시지 통신·취소(`QUEUED`→`RUNNING`→`CANCELLING`→`COMPLETED`/`FAILED`/`CANCELLED`) 골격 구현 (`ARCHITECTURE.md` 2장, 6장)
