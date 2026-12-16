@@ -6,7 +6,19 @@ export const IPC_CHANNELS = {
   APP_GET_HEALTH: 'app:getHealth',
   APP_GET_VERSION: 'app:getVersion',
   APP_GET_BOOTSTRAP_STATUS: 'app:getBootstrapStatus',
-  APP_QUIT: 'app:quit'
+  APP_QUIT: 'app:quit',
+  LIBRARY_LIST_GAMES: 'library:listGames',
+  LIBRARY_REGISTER_MANUAL_GAME: 'library:registerManualGame',
+  LIBRARY_SET_FAVORITE: 'library:setFavorite',
+  LIBRARY_LIST_COLLECTIONS: 'library:listCollections',
+  LIBRARY_CREATE_COLLECTION: 'library:createCollection',
+  LIBRARY_DELETE_COLLECTION: 'library:deleteCollection',
+  LIBRARY_ADD_GAME_TO_COLLECTION: 'library:addGameToCollection',
+  LIBRARY_REMOVE_GAME_FROM_COLLECTION: 'library:removeGameFromCollection',
+  LIBRARY_RESOLVE_AMBIGUITY: 'library:resolveAmbiguity',
+  DISCOVERY_START: 'discovery:start',
+  DISCOVERY_CANCEL: 'discovery:cancel',
+  DISCOVERY_GET_STATUS: 'discovery:getStatus'
 } as const;
 
 export type AllowedIpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

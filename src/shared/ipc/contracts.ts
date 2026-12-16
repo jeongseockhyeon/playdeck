@@ -1,7 +1,88 @@
 import { z } from 'zod';
+import type { BackgroundTaskSnapshot } from '@shared/background/types';
 import type { IpcResult } from '@shared/ipc/errors';
+import type {
+  CollectionDto,
+  CreateCollectionInput,
+  DiscoverySyncReport,
+  GameSummaryDto,
+  LibraryQueryOptions,
+  ManualGameRegistrationInput,
+  ResolveDiscoveryAmbiguityInput
+} from '@shared/library/types';
 
 export const EmptyIpcRequestSchema = z.union([z.undefined(), z.object({}).strict()]).optional();
+
+export const LibraryQueryOptionsSchema = z
+  .object({
+    search: z.string().optional(),
+    favoritesOnly: z.boolean().optional(),
+    collectionId: z.string().min(1).optional(),
+    platformKey: z.enum(['steam', 'epic', 'manual']).optional(),
+    installationStatus: z.enum(['INSTALLED', 'MISSING', 'UNVERIFIED']).optional(),
+    sortBy: z.enum(['NAME', 'CREATED_AT', 'UPDATED_AT']).optional(),
+    sortDirection: z.enum(['ASC', 'DESC']).optional()
+  })
+  .strict()
+  .optional();
+
+export const ManualGameRegistrationSchema = z
+  .object({
+    title: z.string().trim().min(1),
+    executablePath: z.string().trim().min(1),
+    launchOptions: z.string().nullable().optional(),
+    workingDirectory: z.string().nullable().optional(),
+    artworkPath: z.string().nullable().optional()
+  })
+  .strict();
+
+export const SetFavoriteSchema = z
+  .object({
+    gameId: z.string().min(1),
+    isFavorite: z.boolean()
+  })
+  .strict();
+
+export const CreateCollectionSchema = z
+  .object({
+    name: z.string().trim().min(1),
+    description: z.string().nullable().optional()
+  })
+  .strict();
+
+export const CollectionIdSchema = z
+  .object({
+    collectionId: z.string().min(1)
+  })
+  .strict();
+
+export const CollectionGameMembershipSchema = z
+  .object({
+    collectionId: z.string().min(1),
+    gameId: z.string().min(1)
+  })
+  .strict();
+
+const DiscoveredGameCandidateSchema = z.object({
+  platformKey: z.enum(['steam', 'epic']),
+  platformGameId: z.string().min(1),
+  title: z.string().min(1),
+  installationPath: z.string().min(1),
+  executablePath: z.string().nullable(),
+  launchOptions: z.string().nullable(),
+  workingDirectory: z.string().nullable(),
+  installationStatus: z.enum(['INSTALLED', 'MISSING', 'UNVERIFIED']),
+  launchStatus: z.enum(['AVAILABLE', 'UNAVAILABLE', 'UNKNOWN']),
+  metadata: z.record(z.string(), z.unknown())
+});
+
+export const ResolveDiscoveryAmbiguitySchema = z
+  .object({
+    candidate: DiscoveredGameCandidateSchema,
+    resolution: z.enum(['LINK_TO_EXISTING', 'CREATE_SEPARATE']),
+    targetGameId: z.string().min(1).optional()
+  })
+  .strict();
 
 export interface AppHealthDto {
   status: 'ok';
@@ -33,6 +114,11 @@ export interface AppBootstrapStatusDto {
   fatalError: FatalStartupErrorDto | null;
 }
 
+export interface DiscoveryStatusDto {
+  activeTask: BackgroundTaskSnapshot | null;
+  lastSyncReport: DiscoverySyncReport | null;
+}
+
 /**
  * Narrow typed API exposed to the Renderer via contextBridge.
  */
@@ -42,5 +128,27 @@ export interface PlayDeckApi {
     getVersion: () => Promise<IpcResult<AppVersionDto>>;
     getBootstrapStatus: () => Promise<IpcResult<AppBootstrapStatusDto>>;
     quit: () => Promise<IpcResult<{ quitting: boolean }>>;
+  };
+  library: {
+    listGames: (options?: LibraryQueryOptions) => Promise<IpcResult<GameSummaryDto[]>>;
+    registerManualGame: (input: ManualGameRegistrationInput) => Promise<IpcResult<GameSummaryDto>>;
+    setFavorite: (gameId: string, isFavorite: boolean) => Promise<IpcResult<GameSummaryDto>>;
+    listCollections: () => Promise<IpcResult<CollectionDto[]>>;
+    createCollection: (input: CreateCollectionInput) => Promise<IpcResult<CollectionDto>>;
+    deleteCollection: (collectionId: string) => Promise<IpcResult<{ deleted: boolean }>>;
+    addGameToCollection: (
+      collectionId: string,
+      gameId: string
+    ) => Promise<IpcResult<{ added: boolean }>>;
+    removeGameFromCollection: (
+      collectionId: string,
+      gameId: string
+    ) => Promise<IpcResult<{ removed: boolean }>>;
+    resolveAmbiguity: (input: ResolveDiscoveryAmbiguityInput) => Promise<IpcResult<GameSummaryDto>>;
+  };
+  discovery: {
+    start: () => Promise<IpcResult<BackgroundTaskSnapshot>>;
+    cancel: () => Promise<IpcResult<{ cancelled: boolean }>>;
+    getStatus: () => Promise<IpcResult<DiscoveryStatusDto>>;
   };
 }

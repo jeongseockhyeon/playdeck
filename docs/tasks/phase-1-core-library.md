@@ -46,7 +46,7 @@
     - 검색 실패·불완전 결과 시 기존 라이브러리/수동 등록 항목을 삭제하지 않는 격리 규칙 적용 (`FEATURES.md` 1~2장)
   - **완료 조건:** 샘플 Manifest 기반 Unit Test 통과, 실패 시 기존 데이터 보존 검증, `VERIFY-01`/`VERIFY-02` 확인 가능
 
-- [ ] **P1-DEV-03** `[DEV]` 게임·설치본 Repository, 수동 등록, 식별·중복 해결 서비스 및 IPC 구현
+- [x] **P1-DEV-03** `[DEV]` 게임·설치본 Repository, 수동 등록, 식별·중복 해결 서비스 및 IPC 구현
   - **선행:** `P1-DEV-02`
   - **범위:**
     - `games`, `game_installations`, `platforms`, `collections`, `collection_items` 등 Repository 및 Transaction 기반 Application Service 구현
