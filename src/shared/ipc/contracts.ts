@@ -2,6 +2,11 @@ import { z } from 'zod';
 import type { BackgroundTaskSnapshot } from '@shared/background/types';
 import type { IpcResult } from '@shared/ipc/errors';
 import type {
+  LaunchGameInput,
+  LaunchGameResultDto,
+  RunningGameStateDto
+} from '@shared/launch/types';
+import type {
   CollectionDto,
   CreateCollectionInput,
   DiscoverySyncReport,
@@ -84,6 +89,20 @@ export const ResolveDiscoveryAmbiguitySchema = z
   })
   .strict();
 
+export const LaunchGameSchema = z
+  .object({
+    gameId: z.string().min(1),
+    installationId: z.string().min(1).optional()
+  })
+  .strict();
+
+export const SetDefaultInstallationSchema = z
+  .object({
+    gameId: z.string().min(1),
+    installationId: z.string().min(1)
+  })
+  .strict();
+
 export interface AppHealthDto {
   status: 'ok';
   uptimeSeconds: number;
@@ -150,5 +169,13 @@ export interface PlayDeckApi {
     start: () => Promise<IpcResult<BackgroundTaskSnapshot>>;
     cancel: () => Promise<IpcResult<{ cancelled: boolean }>>;
     getStatus: () => Promise<IpcResult<DiscoveryStatusDto>>;
+  };
+  launch: {
+    startGame: (input: LaunchGameInput) => Promise<IpcResult<LaunchGameResultDto>>;
+    setDefaultInstallation: (
+      gameId: string,
+      installationId: string
+    ) => Promise<IpcResult<GameSummaryDto>>;
+    getRunningGames: () => Promise<IpcResult<RunningGameStateDto[]>>;
   };
 }

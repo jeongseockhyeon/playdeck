@@ -2,10 +2,12 @@ import { app, BrowserWindow } from 'electron';
 import { StartupCoordinator } from '@main/app/startupCoordinator';
 import { BackgroundTaskCoordinator } from '@main/application/background/backgroundTaskCoordinator';
 import { DiscoverySessionService } from '@main/application/discovery/discoverySessionService';
+import { GameLaunchService } from '@main/application/launch/gameLaunchService';
 import { DiscoverySyncService } from '@main/application/library/discoverySyncService';
 import { LibraryService } from '@main/application/library/libraryService';
 import { ManualRegistrationService } from '@main/application/library/manualRegistrationService';
 import { registerAppIpcHandlers } from '@main/ipc/handlers/appIpcHandlers';
+import { registerLaunchIpcHandlers } from '@main/ipc/handlers/launchIpcHandlers';
 import { registerLibraryIpcHandlers } from '@main/ipc/handlers/libraryIpcHandlers';
 import { createMainWindow } from '@main/window/createMainWindow';
 
@@ -34,12 +36,16 @@ app.whenReady().then(() => {
       syncService: discoverySyncService
     });
 
+    const gameLaunchService = new GameLaunchService({ dbManager });
+
     registerLibraryIpcHandlers({
       libraryService,
       manualRegistrationService,
       discoverySyncService,
       discoverySessionService
     });
+
+    registerLaunchIpcHandlers({ gameLaunchService });
   }
 
   createMainWindow();

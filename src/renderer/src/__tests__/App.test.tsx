@@ -49,6 +49,11 @@ function setupMockBridge(
       start: vi.fn(),
       cancel: vi.fn(),
       getStatus: vi.fn()
+    },
+    launch: {
+      startGame: vi.fn(),
+      setDefaultInstallation: vi.fn(),
+      getRunningGames: vi.fn()
     }
   };
 

@@ -18,7 +18,10 @@ export const IPC_CHANNELS = {
   LIBRARY_RESOLVE_AMBIGUITY: 'library:resolveAmbiguity',
   DISCOVERY_START: 'discovery:start',
   DISCOVERY_CANCEL: 'discovery:cancel',
-  DISCOVERY_GET_STATUS: 'discovery:getStatus'
+  DISCOVERY_GET_STATUS: 'discovery:getStatus',
+  LAUNCH_START_GAME: 'launch:startGame',
+  LAUNCH_SET_DEFAULT_INSTALLATION: 'launch:setDefaultInstallation',
+  LAUNCH_GET_RUNNING_GAMES: 'launch:getRunningGames'
 } as const;
 
 export type AllowedIpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

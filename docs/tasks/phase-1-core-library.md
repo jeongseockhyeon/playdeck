@@ -55,7 +55,7 @@
     - 즐겨찾기(Boolean), 컬렉션 CRUD, 라이브러리 조회/검색/정렬/필터 Typed IPC 노출
   - **완료 조건:** Repository/Service Unit Test 통과(중복 병합 금지·사라진 설치본 상태만 갱신 등), IPC Allowlist 검증 통과
 
-- [ ] **P1-DEV-04** `[DEV]` 게임 실행(Launch) Application Service 및 실행 상태 관리 구현
+- [x] **P1-DEV-04** `[DEV]` 게임 실행(Launch) Application Service 및 실행 상태 관리 구현
   - **선행:** `P1-DEV-03`
   - **범위:**
     - 기본 Installation 실행, 다중 설치본 중 기본 설치본 변경, 기본 설치본 불가 시 대체 제안(임의 자동 선택 금지) (`FEATURES.md` 5장)
