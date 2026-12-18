@@ -55,6 +55,15 @@ export function createPlayDeckApi(invoker: IpcInvoker): PlayDeckApi {
       start: () => invokeAllowlisted(invoker, IPC_CHANNELS.DISCOVERY_START),
       cancel: () => invokeAllowlisted(invoker, IPC_CHANNELS.DISCOVERY_CANCEL),
       getStatus: () => invokeAllowlisted(invoker, IPC_CHANNELS.DISCOVERY_GET_STATUS)
+    },
+    launch: {
+      startGame: (input) => invokeAllowlisted(invoker, IPC_CHANNELS.LAUNCH_START_GAME, input),
+      setDefaultInstallation: (gameId, installationId) =>
+        invokeAllowlisted(invoker, IPC_CHANNELS.LAUNCH_SET_DEFAULT_INSTALLATION, {
+          gameId,
+          installationId
+        }),
+      getRunningGames: () => invokeAllowlisted(invoker, IPC_CHANNELS.LAUNCH_GET_RUNNING_GAMES)
     }
   };
 }
