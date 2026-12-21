@@ -99,7 +99,7 @@ export function CollectionsPage(): React.JSX.Element {
 
       {collections.length === 0 ? (
         <EmptyState
-          title="Collections"
+          title="No collections yet"
           description="생성된 컬렉션이 없습니다."
           hint="위 입력란에서 새 컬렉션을 만들어 게임을 그룹으로 정리해 보세요."
         />

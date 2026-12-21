@@ -158,7 +158,7 @@ export function LibraryPage(): React.JSX.Element {
       >
         {games.length === 0 ? (
           <EmptyState
-            title="Library"
+            title={hasActiveFilter ? 'No matching games' : 'Your library is empty'}
             description={
               hasActiveFilter
                 ? '현재 검색/필터 조건에 일치하는 게임이 없습니다.'
