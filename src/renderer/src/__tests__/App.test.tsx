@@ -35,10 +35,18 @@ function setupMockBridge(
       quit: quitMock
     },
     library: {
-      listGames: vi.fn(),
+      listGames: vi.fn().mockResolvedValue({
+        ok: true,
+        correlationId: 'cid-list',
+        data: []
+      }),
       registerManualGame: vi.fn(),
       setFavorite: vi.fn(),
-      listCollections: vi.fn(),
+      listCollections: vi.fn().mockResolvedValue({
+        ok: true,
+        correlationId: 'cid-cols',
+        data: []
+      }),
       createCollection: vi.fn(),
       deleteCollection: vi.fn(),
       addGameToCollection: vi.fn(),
@@ -53,7 +61,11 @@ function setupMockBridge(
     launch: {
       startGame: vi.fn(),
       setDefaultInstallation: vi.fn(),
-      getRunningGames: vi.fn()
+      getRunningGames: vi.fn().mockResolvedValue({
+        ok: true,
+        correlationId: 'cid-running',
+        data: []
+      })
     }
   };
 
@@ -78,7 +90,18 @@ function renderAppWithBridge() {
 
 describe('App', () => {
   afterEach(() => {
-    useUiStore.setState({ activeNav: 'library', isSidebarCollapsed: false });
+    useUiStore.setState({
+      activeNav: 'library',
+      isSidebarCollapsed: false,
+      searchQuery: '',
+      sortBy: 'NAME',
+      sortDirection: 'ASC',
+      platformFilter: 'all',
+      statusFilter: 'all',
+      selectedCollectionId: null,
+      selectedGameId: null,
+      libraryScrollTop: 0
+    });
     vi.restoreAllMocks();
   });
 
@@ -88,7 +111,7 @@ describe('App', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'PlayDeck' })).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Library' })).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { name: 'Library' }).length).toBeGreaterThan(0);
     });
 
     await waitFor(() => {
@@ -103,7 +126,7 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Favorites' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Collections' }));
-    expect(screen.getByRole('heading', { name: 'Collections' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Collections' }).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
