@@ -5,6 +5,12 @@ import {
   type UseMutationResult,
   type UseQueryResult
 } from '@tanstack/react-query';
+import type { BackgroundTaskSnapshot } from '@shared/background/types';
+import type {
+  DiscoveryStatusDto,
+  PickFileDialogInput,
+  PickFileDialogResultDto
+} from '@shared/ipc/contracts';
 import type { IpcResult } from '@shared/ipc/errors';
 import type {
   LaunchGameInput,
@@ -15,7 +21,9 @@ import type {
   CollectionDto,
   CreateCollectionInput,
   GameSummaryDto,
-  LibraryQueryOptions
+  LibraryQueryOptions,
+  ManualGameRegistrationInput,
+  ResolveDiscoveryAmbiguityInput
 } from '@shared/library/types';
 
 function unwrapIpcResult<T>(result: IpcResult<T>): T {
@@ -36,7 +44,8 @@ export const libraryQueryKeys = {
   all: ['library'] as const,
   games: (options: LibraryQueryOptions = {}) => ['library', 'games', options] as const,
   collections: () => ['library', 'collections'] as const,
-  runningGames: () => ['launch', 'runningGames'] as const
+  runningGames: () => ['launch', 'runningGames'] as const,
+  discoveryStatus: () => ['discovery', 'status'] as const
 };
 
 export function useLibraryGames(
@@ -60,6 +69,101 @@ export function useRunningGames(): UseQueryResult<RunningGameStateDto[]> {
     queryKey: libraryQueryKeys.runningGames(),
     queryFn: async () => unwrapIpcResult(await getBridgeApi().launch.getRunningGames()),
     refetchInterval: 5000
+  });
+}
+
+export function useDiscoveryStatus(): UseQueryResult<DiscoveryStatusDto> {
+  return useQuery({
+    queryKey: libraryQueryKeys.discoveryStatus(),
+    queryFn: async () => unwrapIpcResult(await getBridgeApi().discovery.getStatus()),
+    refetchInterval: (query) => {
+      const status = query.state.data?.activeTask?.status;
+      return status === 'QUEUED' || status === 'RUNNING' || status === 'CANCELLING' ? 750 : false;
+    }
+  });
+}
+
+export function useStartDiscoveryMutation(): UseMutationResult<
+  BackgroundTaskSnapshot,
+  Error,
+  void
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrapIpcResult(await getBridgeApi().discovery.start()),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: libraryQueryKeys.discoveryStatus() });
+    }
+  });
+}
+
+export function useCancelDiscoveryMutation(): UseMutationResult<
+  { cancelled: boolean },
+  Error,
+  void
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrapIpcResult(await getBridgeApi().discovery.cancel()),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: libraryQueryKeys.discoveryStatus() });
+    }
+  });
+}
+
+export function useRegisterManualGameMutation(): UseMutationResult<
+  GameSummaryDto,
+  Error,
+  ManualGameRegistrationInput
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input) =>
+      unwrapIpcResult(await getBridgeApi().library.registerManualGame(input)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: libraryQueryKeys.all });
+    }
+  });
+}
+
+export function useResolveAmbiguityMutation(): UseMutationResult<
+  GameSummaryDto,
+  Error,
+  ResolveDiscoveryAmbiguityInput
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input) =>
+      unwrapIpcResult(await getBridgeApi().library.resolveAmbiguity(input)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: libraryQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: libraryQueryKeys.discoveryStatus() });
+    }
+  });
+}
+
+export function useSetDefaultInstallationMutation(): UseMutationResult<
+  GameSummaryDto,
+  Error,
+  { gameId: string; installationId: string }
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ gameId, installationId }) =>
+      unwrapIpcResult(await getBridgeApi().launch.setDefaultInstallation(gameId, installationId)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: libraryQueryKeys.all });
+    }
+  });
+}
+
+export function usePickFileMutation(): UseMutationResult<
+  PickFileDialogResultDto,
+  Error,
+  PickFileDialogInput
+> {
+  return useMutation({
+    mutationFn: async (input) => unwrapIpcResult(await getBridgeApi().dialog.pickFile(input))
   });
 }
 

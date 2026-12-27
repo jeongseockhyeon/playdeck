@@ -103,6 +103,27 @@ export const SetDefaultInstallationSchema = z
   })
   .strict();
 
+export const PickFileDialogSchema = z
+  .object({
+    kind: z.enum(['executable', 'directory', 'image']),
+    title: z.string().trim().min(1).optional(),
+    defaultPath: z.string().trim().min(1).optional()
+  })
+  .strict();
+
+export type PickFileDialogKind = 'executable' | 'directory' | 'image';
+
+export interface PickFileDialogInput {
+  kind: PickFileDialogKind;
+  title?: string;
+  defaultPath?: string;
+}
+
+export interface PickFileDialogResultDto {
+  canceled: boolean;
+  filePath: string | null;
+}
+
 export interface AppHealthDto {
   status: 'ok';
   uptimeSeconds: number;
@@ -177,5 +198,8 @@ export interface PlayDeckApi {
       installationId: string
     ) => Promise<IpcResult<GameSummaryDto>>;
     getRunningGames: () => Promise<IpcResult<RunningGameStateDto[]>>;
+  };
+  dialog: {
+    pickFile: (input: PickFileDialogInput) => Promise<IpcResult<PickFileDialogResultDto>>;
   };
 }

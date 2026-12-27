@@ -145,6 +145,9 @@ function renderAppWithLibraryState() {
         correlationId: 'cid-running',
         data: []
       })
+    },
+    dialog: {
+      pickFile: vi.fn()
     }
   };
 

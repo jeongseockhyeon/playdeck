@@ -7,6 +7,7 @@ import { DiscoverySyncService } from '@main/application/library/discoverySyncSer
 import { LibraryService } from '@main/application/library/libraryService';
 import { ManualRegistrationService } from '@main/application/library/manualRegistrationService';
 import { registerAppIpcHandlers } from '@main/ipc/handlers/appIpcHandlers';
+import { registerDialogIpcHandlers } from '@main/ipc/handlers/dialogIpcHandlers';
 import { registerLaunchIpcHandlers } from '@main/ipc/handlers/launchIpcHandlers';
 import { registerLibraryIpcHandlers } from '@main/ipc/handlers/libraryIpcHandlers';
 import { createMainWindow } from '@main/window/createMainWindow';
@@ -25,6 +26,7 @@ app.whenReady().then(() => {
   registerAppIpcHandlers({
     getBootstrapStatus: () => startupCoordinator?.getStatus() ?? { ready: false, fatalError: null }
   });
+  registerDialogIpcHandlers();
 
   const dbManager = startupCoordinator.getDatabaseManager();
   if (bootstrapStatus.ready && dbManager) {
