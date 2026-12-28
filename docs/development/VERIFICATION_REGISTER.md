@@ -4,15 +4,15 @@
 
 | ID | 영역 | 검증 항목 | 주요 담당 | 우선순위 |
 |---|---|---|---|---|
-| VERIFY-01 | Steam | 로컬 라이브러리/설치 검색 및 메타데이터 출처 동작 | DEV / QA | 높음 |
-| VERIFY-02 | Epic | Manifest 검색, 설치 경로, 실행 방식 | DEV / QA | 높음 |
+| VERIFY-01 | Steam | 로컬 라이브러리/설치 검색 및 메타데이터 출처 동작 | DEV / QA | 높음 (`VERIFIED`) |
+| VERIFY-02 | Epic | Manifest 검색, 설치 경로, 실행 방식 | DEV / QA | 높음 (`VERIFIED`) |
 | VERIFY-03 | Process | 다중 프로세스 게임 생명주기 및 신뢰할 수 있는 종료 판정 | DEV / QA | 높음 |
 | VERIFY-04 | Power | 절전/최대 절전 제외 및 복귀 복구 | DEV / QA | 높음 |
 | VERIFY-05 | SQLite | 최소 지원 버전, WAL 동작, JSON 함수, Snapshot 방식 | DEV / QA | 높음 (`VERIFIED`) |
 | VERIFY-06 | Migration | Driver, Migration Runner, Checksum, 업그레이드/롤백 전략 | DEV / QA | 높음 (`VERIFIED`) |
 | VERIFY-07 | Update | 다운로드 재개, 설치 실패, 롤백 가능성 | DEVOPS / QA | 중간 |
 | VERIFY-08 | Metadata | 외부 메타데이터 제공자, API 약관, Rate Limit, 매칭 품질 | PM / DEV | 중간 |
-| VERIFY-09 | Worker | 작업 격리 및 취소를 위한 Utility Process vs Worker Thread | DEV | 중간 |
+| VERIFY-09 | Worker | 작업 격리 및 취소를 위한 Utility Process vs Worker Thread | DEV | 중간 (`VERIFIED`) |
 | VERIFY-10 | Files | 이미지 참조, Orphan 정리, 안전한 파일 이동/복구 | DEV / QA | 중간 |
 | VERIFY-11 | Windows UX | 알림, Tray 생명주기, 자동 시작, 창 복원 | DEV / QA | 중간 |
 
@@ -69,3 +69,51 @@
   - v1 → v2 업그레이드 시 기존 데이터 보존, 실패한 v2 마이그레이션은 SQLite 트랜잭션 DDL 롤백으로 부분 반영 없이 원복됨 (`migrationRunner.test.ts` 6/6 PASS)
 - **문서화 동작 vs 경험적 관찰 구분:**
   - `ADR-010`에 정의된 Forward-only + SHA-256 Checksum 구조는 실패 시 트랜잭션 롤백까지 정상 동작함을 확인함. 단, 적용 완료된 버전의 스키마 다운그레이드(`down` SQL)는 현재 Runner 범위 외이며(Forward-only), Phase 4 복구 전략은 사전 안전 백업 스냅샷 복원에 의존함.
+
+---
+
+## 검증 기록 (`P1-QA-01`)
+
+### VERIFY-01: Steam 로컬 라이브러리/설치 검색 및 실행 방식 (`2026-12-28`)
+
+- **검증 환경:** Windows 11 (`win32 10.0.26300 x64`), Node `v26.13.0`, Electron `35.7.5` (내장 Node `v22.16.0`), `Vitest v3.2.7`
+- **실험 및 재현 단계:**
+  1. `SteamPlatformAdapter`, `VdfParser`, `ElectronProcessLauncher` 관련 Unit Test 실행 (`steamPlatformAdapter.test.ts`, `vdfParser.test.ts`, `processLauncher.test.ts`)
+  2. 현재 Windows 머신의 기본 Steam 경로(`C:\Program Files (x86)\Steam`, `C:\Program Files\Steam`) 및 프로토콜 핸들러(`HKEY_CLASSES_ROOT\steam\shell\open\command`) 존재 여부 확인
+  3. Electron `35.7.5` 런타임에서 임시 다중 라이브러리(`libraryfolders.vdf` 2개 경로, `appmanifest_*.acf`, `steamapps\common\<dir>`) 및 미설치 경로를 대상으로 `discoveryWorker.js` 실행
+- **관찰 결과:**
+  - `steamPlatformAdapter.test.ts` (3/3 PASS), `vdfParser.test.ts` (2/2 PASS), `processLauncher.test.ts` (4/4 PASS) 통과
+  - 현재 테스트 머신에서는 `steam://` URL 프로토콜 핸들러는 등록되어 있으나 기본 Steam 설치 디렉터리가 없어, 미설정 상태에서 `PLATFORM_NOT_INSTALLED` 오류로 안전 격리(`preserveExistingOnFailure: true`)됨을 확인
+  - 임시 다중 라이브러리 Fixture 대상 Electron 실측 시 `libraryfolders.vdf`의 2개 라이브러리 경로를 모두 순회하여 `appmanifest_620.acf`, `appmanifest_1145360.acf`를 정상 파싱하고, `installationStatus: 'INSTALLED'`, `launchStatus: 'AVAILABLE'` 후보를 반환함
+  - 실행 방식은 `buildPlatformLaunchUri`가 `steam://rungameid/<platformGameId>` URI를 생성하고 `shell.openExternal`을 호출해 Steam 클라이언트/DRM 실행 흐름을 존중함
+- **문서화 동작 vs 경험적 관찰 구분:**
+  - 문서화된 VDF/ACF 파싱 및 다중 라이브러리 지원, `steam://rungameid/<appId>` 위임 실행은 구현 및 실측과 일치함. 단, 현재 `SteamPlatformAdapter`는 `steamRootPath` 미지정 시 `C:\Program Files (x86)\Steam`과 `C:\Program Files\Steam`만 탐색하며 Windows 레지스트리(`HKCU\Software\Valve\Steam\SteamPath`) 자동 조회는 수행하지 않음(비표준 경로 설치 시 향후 개선 또는 설정 경로 지정 필요, Non-blocking).
+
+### VERIFY-02: Epic Games Manifest 검색, 설치 경로, 실행 방식 (`2026-12-28`)
+
+- **검증 환경:** 상동 (`Windows 11 10.0.26300 x64`, Electron `35.7.5`, `Vitest v3.2.7`)
+- **실험 및 재현 단계:**
+  1. `EpicPlatformAdapter`, `ElectronProcessLauncher` 관련 Unit Test 실행 (`epicPlatformAdapter.test.ts`, `processLauncher.test.ts`)
+  2. Windows 기본 Manifest 경로(`%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests`) 및 `com.epicgames.launcher://` 프로토콜 핸들러 존재 여부 확인
+  3. Electron `35.7.5` 런타임에서 임시 `.item` JSON Manifest(`AppName`, `CatalogItemId`, `DisplayName`, `InstallLocation`, `LaunchExecutable`, `LaunchCommand`, `bIsIncompleteInstall`) 및 미설치 경로 대상 `discoveryWorker.js` 실행
+- **관찰 결과:**
+  - `epicPlatformAdapter.test.ts` (3/3 PASS), `processLauncher.test.ts` (4/4 PASS) 통과
+  - 현재 테스트 머신에는 Epic Games Launcher가 미설치되어 있어 기본 경로 부재 시 `PLATFORM_NOT_INSTALLED`로 안전 격리됨을 확인
+  - 임시 `.item` Fixture 실측 시 `AppName`을 `platformGameId`로 식별하고, `InstallLocation`·`LaunchExecutable`·`LaunchCommand`를 정확히 매핑해 `INSTALLED` / `AVAILABLE` 후보를 생성함
+  - 실행 방식은 `com.epicgames.launcher://apps/<AppName>?action=launch&silent=true` URI를 생성해 `shell.openExternal`로 위임함
+- **문서화 동작 vs 경험적 관찰 구분:**
+  - Epic `.item` Manifest 기반 로컬 검색 및 URI 위임 실행은 명세와 일치함. `supportsPlaytimeReference: false`로 설정되어 있어 Phase 1에서는 Epic 클라이언트 플레이타임 참조를 제공하지 않음을 명시적으로 구분함.
+
+### VERIFY-09: Utility Process 작업 격리 및 취소 동작 (`2026-12-28`)
+
+- **검증 환경:** 상동 (`Windows 11 10.0.26300 x64`, Electron `35.7.5`, `utilityProcessRunner.ts`, `discoveryWorker.js`, `backgroundTaskCoordinator.ts`)
+- **실험 및 재현 단계:**
+  1. `utilityProcessRunner.test.ts` (4/4 PASS), `discoveryWorker.test.ts` (1/1 PASS), `backgroundTaskCoordinator.test.ts` (5/5 PASS) 실행
+  2. `electron-vite build`로 빌드된 `out/main/discoveryWorker.js`를 Electron `35.7.5` Main Process에서 `utilityProcess.fork()`로 실행
+  3. `start` 메시지 전송 후 `progress` → `completed` 전이, 플랫폼 미설치 시 격리 결과, 그리고 `start` 직후 `cancel` 메시지 전송 시 동작을 실측 관찰
+- **관찰 결과:**
+  - `UtilityProcessRunner`는 Main Process와 분리된 Electron `utilityProcess`에서 `discoveryWorker.js`를 실행하며, `progress`/`completed`/`cancelled`/`failed` 메시지를 정상 수신함
+  - 한 플랫폼이 실패(`PLATFORM_NOT_INSTALLED`)해도 워커 프로세스가 비정상 종료되지 않고 `hasFailures: true`, `preserveExistingData: true` 결과를 반환함
+  - `BackgroundTaskCoordinator`는 동일 작업 유형의 중복 실행을 차단하고, 취소 요청 시 `CANCELLING` 상태로 전이한 뒤 `cancelGraceMs`(2000ms) 내 미응답 시 `child.kill()`을 호출하여 `CANCELLED` 상태로 안전 종료함
+- **문서화 동작 vs 경험적 관찰 구분:**
+  - `ADR-011`의 프로세스 격리 및 강제 종료 기반 취소 보장은 실측과 일치함. 단, 현재 `SteamPlatformAdapter`/`EpicPlatformAdapter`가 동기 `fs` API(`readdirSync`, `readFileSync`)를 사용하므로 소규모 라이브러리에서는 `start` 직후 동일 이벤트 루프 턴에서 검색이 즉시 완료되어 `cancel` 메시지가 처리되기 전에 `completed`가 반환될 수 있음(대규모 라이브러리에서 2초 이상 소요될 경우 `cancelGraceMs` 만료 후 `child.kill()`로 취소됨).
