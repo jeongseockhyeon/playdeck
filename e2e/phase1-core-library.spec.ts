@@ -36,7 +36,9 @@ test.describe('Phase 1 Core Library E2E (P1-QA-03)', () => {
       await window.getByLabel('Game Title *').fill('QA Test Game');
       await window.getByLabel('Executable Path *').fill(missingExePath);
       await window.getByRole('button', { name: 'Register Game' }).click();
-      await expect(window.getByRole('heading', { name: 'QA Test Game', exact: true })).toBeVisible();
+      await expect(
+        window.getByRole('heading', { name: 'QA Test Game', exact: true })
+      ).toBeVisible();
 
       // Register a second manual game to verify search & filter behavior
       const secondExePath = path.join(userDataDir, 'alpha-runner.exe');
@@ -44,20 +46,28 @@ test.describe('Phase 1 Core Library E2E (P1-QA-03)', () => {
       await window.getByLabel('Game Title *').fill('Alpha Runner');
       await window.getByLabel('Executable Path *').fill(secondExePath);
       await window.getByRole('button', { name: 'Register Game' }).click();
-      await expect(window.getByRole('heading', { name: 'Alpha Runner', exact: true })).toBeVisible();
+      await expect(
+        window.getByRole('heading', { name: 'Alpha Runner', exact: true })
+      ).toBeVisible();
 
       // 2. Search & Platform Filter
       const searchInput = window.getByLabel('Search library');
       await searchInput.fill('QA Test');
-      await expect(window.getByRole('heading', { name: 'QA Test Game', exact: true })).toBeVisible();
+      await expect(
+        window.getByRole('heading', { name: 'QA Test Game', exact: true })
+      ).toBeVisible();
       await expect(window.getByRole('heading', { name: 'Alpha Runner', exact: true })).toBeHidden();
 
       await window.getByLabel('Filter by platform').selectOption('steam');
       await expect(window.getByText('No matching games')).toBeVisible();
 
       await window.getByRole('button', { name: 'Reset' }).click();
-      await expect(window.getByRole('heading', { name: 'QA Test Game', exact: true })).toBeVisible();
-      await expect(window.getByRole('heading', { name: 'Alpha Runner', exact: true })).toBeVisible();
+      await expect(
+        window.getByRole('heading', { name: 'QA Test Game', exact: true })
+      ).toBeVisible();
+      await expect(
+        window.getByRole('heading', { name: 'Alpha Runner', exact: true })
+      ).toBeVisible();
 
       // 3. Favorites toggle & Favorites view
       await window.getByRole('button', { name: 'Add QA Test Game to favorites' }).click();
@@ -67,7 +77,9 @@ test.describe('Phase 1 Core Library E2E (P1-QA-03)', () => {
 
       await window.getByRole('button', { name: 'Favorites', exact: true }).click();
       await expect(window.getByRole('heading', { name: 'Favorites', exact: true })).toBeVisible();
-      await expect(window.getByRole('heading', { name: 'QA Test Game', exact: true })).toBeVisible();
+      await expect(
+        window.getByRole('heading', { name: 'QA Test Game', exact: true })
+      ).toBeVisible();
       await expect(window.getByRole('heading', { name: 'Alpha Runner', exact: true })).toBeHidden();
 
       // 4. Collections creation & game assignment
@@ -86,7 +98,9 @@ test.describe('Phase 1 Core Library E2E (P1-QA-03)', () => {
       expect(qaOptionValue).toBeTruthy();
       await gameSelect.selectOption(qaOptionValue!);
       await window.getByRole('button', { name: 'Add Game' }).click();
-      await expect(window.getByRole('heading', { name: 'QA Test Game', exact: true })).toBeVisible();
+      await expect(
+        window.getByRole('heading', { name: 'QA Test Game', exact: true })
+      ).toBeVisible();
 
       // 5. Launch attempt & failure diagnostic banner
       await window.getByRole('button', { name: 'Library', exact: true }).click();
