@@ -582,3 +582,138 @@ body,
   background: rgba(229, 72, 77, 0.14);
   color: #ffb4b6;
 }
+
+.feedback-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  margin-bottom: 12px;
+}
+
+.feedback-banner--info {
+  border-color: var(--accent);
+  background: rgba(62, 130, 247, 0.1);
+}
+
+.feedback-banner--warning {
+  border-color: #e5a00d;
+  background: rgba(229, 160, 13, 0.12);
+}
+
+.feedback-banner--error {
+  border-color: var(--danger);
+  background: rgba(229, 72, 77, 0.14);
+}
+
+.feedback-banner__content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.feedback-banner__content p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.feedback-banner__hint {
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+.feedback-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ambiguity-candidate__reason {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+}
+
+.ambiguity-candidate__details,
+.launch-failure-details {
+  margin: 6px 0 0;
+  display: grid;
+  gap: 6px;
+}
+
+.ambiguity-candidate__details div,
+.launch-failure-details div {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+
+.ambiguity-candidate__details dt,
+.launch-failure-details dt {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ambiguity-candidate__details dd,
+.launch-failure-details dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+.ambiguity-matches {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ambiguity-match-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.alternative-installations {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alternative-installation-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+
+.alternative-installation-item__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.launch-failure-diagnostics {
+  margin: 8px 0 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
