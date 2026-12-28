@@ -66,6 +66,9 @@ function setupMockBridge(
         correlationId: 'cid-running',
         data: []
       })
+    },
+    dialog: {
+      pickFile: vi.fn()
     }
   };
 

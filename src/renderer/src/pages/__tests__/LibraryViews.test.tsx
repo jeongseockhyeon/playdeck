@@ -119,9 +119,31 @@ function renderAppWithLibraryState() {
       resolveAmbiguity: vi.fn()
     },
     discovery: {
-      start: vi.fn(),
-      cancel: vi.fn(),
-      getStatus: vi.fn()
+      start: vi.fn().mockResolvedValue({
+        ok: true,
+        correlationId: 'cid-disc-start',
+        data: {
+          taskId: 'task-1',
+          taskType: 'DISCOVERY',
+          status: 'RUNNING',
+          progress: { current: 1, total: 2, stage: 'Scanning Steam' },
+          result: null,
+          errorMessage: null,
+          createdAt: '2026-12-27T00:00:00.000Z',
+          startedAt: '2026-12-27T00:00:00.000Z',
+          finishedAt: null
+        }
+      }),
+      cancel: vi.fn().mockResolvedValue({
+        ok: true,
+        correlationId: 'cid-disc-cancel',
+        data: { cancelled: true }
+      }),
+      getStatus: vi.fn().mockResolvedValue({
+        ok: true,
+        correlationId: 'cid-disc-status',
+        data: { activeTask: null, lastSyncReport: null }
+      })
     },
     launch: {
       startGame: vi.fn().mockResolvedValue({
@@ -145,6 +167,9 @@ function renderAppWithLibraryState() {
         correlationId: 'cid-running',
         data: []
       })
+    },
+    dialog: {
+      pickFile: vi.fn()
     }
   };
 
@@ -225,6 +250,46 @@ describe('LibraryViews integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add Game' }));
     await waitFor(() => {
       expect(screen.getByTestId('game-card-g1')).toBeInTheDocument();
+    });
+  });
+
+  it('opens ManualRegisterModal, triggers Scan Games, and shows launch failure feedback on LibraryPage', async () => {
+    renderAppWithLibraryState();
+
+    await waitFor(() => {
+      expect(screen.getByText('Hades')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Game' }));
+    expect(screen.getByRole('dialog', { name: 'Add Game Manually' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog', { name: 'Add Game Manually' })).not.toBeInTheDocument();
+
+    (window.playdeck.launch.startGame as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ok: true,
+      correlationId: 'cid-launch-fail',
+      data: {
+        status: 'FAILED',
+        failure: {
+          gameId: 'g1',
+          installationId: 'inst-g1',
+          title: 'Hades',
+          targetPath: 'C:\\Steam\\Hades\\Hades.exe',
+          occurredAt: '2026-12-27T05:00:00.000Z',
+          reason: 'Executable missing',
+          diagnosticDetails: 'ENOENT'
+        }
+      }
+    });
+
+    fireEvent.doubleClick(screen.getByTestId('game-card-g1'));
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('게임 실행 실패: Hades');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scan Games' }));
+    await waitFor(() => {
+      expect(window.playdeck.discovery.start).toHaveBeenCalledTimes(1);
     });
   });
 });

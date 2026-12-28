@@ -1,17 +1,30 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '@renderer/components/feedback/EmptyState';
+import { AmbiguityResolutionModal } from '@renderer/components/library/AmbiguityResolutionModal';
+import { DiscoveryStatusBanner } from '@renderer/components/library/DiscoveryStatusBanner';
+import { LaunchFeedbackBanner } from '@renderer/components/library/LaunchFeedbackBanner';
 import { LibraryGrid } from '@renderer/components/library/LibraryGrid';
+import { ManualRegisterModal } from '@renderer/components/library/ManualRegisterModal';
 import {
+  libraryQueryKeys,
+  useCancelDiscoveryMutation,
+  useDiscoveryStatus,
   useLaunchGameMutation,
   useLibraryGames,
   useRunningGames,
-  useSetFavoriteMutation
+  useSetDefaultInstallationMutation,
+  useSetFavoriteMutation,
+  useStartDiscoveryMutation
 } from '@renderer/hooks/useLibrary';
 import { useUiStore } from '@renderer/stores/uiStore';
+import type { LaunchGameResultDto } from '@shared/launch/types';
 import type { InstallationStatus, LibrarySortField, SortDirection } from '@shared/library/types';
 import type { PlatformKey } from '@shared/platforms/types';
 
 export function LibraryPage(): React.JSX.Element {
+  const queryClient = useQueryClient();
+
   const searchQuery = useUiStore((state) => state.searchQuery);
   const sortBy = useUiStore((state) => state.sortBy);
   const sortDirection = useUiStore((state) => state.sortDirection);
@@ -29,8 +42,15 @@ export function LibraryPage(): React.JSX.Element {
   const setLibraryScrollTop = useUiStore((state) => state.setLibraryScrollTop);
   const resetLibraryFilters = useUiStore((state) => state.resetLibraryFilters);
 
+  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
+  const [isAmbiguityModalOpen, setIsAmbiguityModalOpen] = useState(false);
+  const [discoveryStartError, setDiscoveryStartError] = useState<string | null>(null);
+  const [launchFeedback, setLaunchFeedback] = useState<LaunchGameResultDto | null>(null);
+  const [launchError, setLaunchError] = useState<string | null>(null);
+
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const previousTaskStatusRef = useRef<string | null>(null);
 
   const queryOptions = useMemo(
     () => ({
@@ -45,13 +65,31 @@ export function LibraryPage(): React.JSX.Element {
 
   const gamesQuery = useLibraryGames(queryOptions);
   const runningQuery = useRunningGames();
+  const discoveryStatusQuery = useDiscoveryStatus();
   const setFavoriteMutation = useSetFavoriteMutation();
   const launchGameMutation = useLaunchGameMutation();
+  const setDefaultInstallationMutation = useSetDefaultInstallationMutation();
+  const startDiscoveryMutation = useStartDiscoveryMutation();
+  const cancelDiscoveryMutation = useCancelDiscoveryMutation();
 
   const runningGameIds = useMemo(
     () => new Set((runningQuery.data ?? []).map((item) => item.gameId)),
     [runningQuery.data]
   );
+
+  const activeDiscoveryStatus = discoveryStatusQuery.data?.activeTask?.status ?? null;
+  const isDiscoveryActive =
+    activeDiscoveryStatus === 'QUEUED' ||
+    activeDiscoveryStatus === 'RUNNING' ||
+    activeDiscoveryStatus === 'CANCELLING';
+  const ambiguousCandidates = discoveryStatusQuery.data?.lastSyncReport?.ambiguousCandidates ?? [];
+
+  useEffect(() => {
+    if (previousTaskStatusRef.current !== 'COMPLETED' && activeDiscoveryStatus === 'COMPLETED') {
+      void queryClient.invalidateQueries({ queryKey: libraryQueryKeys.all });
+    }
+    previousTaskStatusRef.current = activeDiscoveryStatus;
+  }, [activeDiscoveryStatus, queryClient]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -71,6 +109,50 @@ export function LibraryPage(): React.JSX.Element {
       scrollContainerRef.current.scrollTop = libraryScrollTop;
     }
   }, [libraryScrollTop]);
+
+  const handleStartDiscovery = async () => {
+    setDiscoveryStartError(null);
+    try {
+      await startDiscoveryMutation.mutateAsync();
+    } catch (error) {
+      setDiscoveryStartError(
+        error instanceof Error ? error.message : '게임 검색을 시작할 수 없습니다.'
+      );
+    }
+  };
+
+  const handleCancelDiscovery = async () => {
+    try {
+      await cancelDiscoveryMutation.mutateAsync();
+    } catch (error) {
+      setDiscoveryStartError(error instanceof Error ? error.message : '검색 취소에 실패했습니다.');
+    }
+  };
+
+  const handleLaunchGame = async (gameId: string, installationId?: string) => {
+    setLaunchError(null);
+    try {
+      const result = await launchGameMutation.mutateAsync({ gameId, installationId });
+      if (result.status === 'LAUNCHED') {
+        setLaunchFeedback(null);
+      } else {
+        setLaunchFeedback(result);
+      }
+    } catch (error) {
+      setLaunchFeedback(null);
+      setLaunchError(error instanceof Error ? error.message : '게임 실행에 실패했습니다.');
+    }
+  };
+
+  const handleSetDefaultAndLaunch = async (gameId: string, installationId: string) => {
+    setLaunchError(null);
+    try {
+      await setDefaultInstallationMutation.mutateAsync({ gameId, installationId });
+      await handleLaunchGame(gameId, installationId);
+    } catch (error) {
+      setLaunchError(error instanceof Error ? error.message : '기본 설치본 변경에 실패했습니다.');
+    }
+  };
 
   const games = gamesQuery.data ?? [];
   const hasActiveFilter =
@@ -148,8 +230,51 @@ export function LibraryPage(): React.JSX.Element {
               Reset
             </button>
           ) : null}
+
+          <button
+            type="button"
+            className="btn"
+            onClick={() => void handleStartDiscovery()}
+            disabled={isDiscoveryActive || startDiscoveryMutation.isPending}
+          >
+            {isDiscoveryActive ? 'Scanning...' : 'Scan Games'}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => setIsManualModalOpen(true)}
+          >
+            Add Game
+          </button>
         </div>
       </header>
+
+      <DiscoveryStatusBanner
+        status={discoveryStatusQuery.data}
+        isStarting={startDiscoveryMutation.isPending}
+        isCancelling={cancelDiscoveryMutation.isPending}
+        startError={discoveryStartError}
+        onStartDiscovery={() => void handleStartDiscovery()}
+        onCancelDiscovery={() => void handleCancelDiscovery()}
+        onOpenAmbiguityModal={() => setIsAmbiguityModalOpen(true)}
+      />
+
+      <LaunchFeedbackBanner
+        result={launchFeedback}
+        errorMessage={launchError}
+        isBusy={launchGameMutation.isPending || setDefaultInstallationMutation.isPending}
+        onLaunchAlternative={(gameId, installationId) =>
+          void handleLaunchGame(gameId, installationId)
+        }
+        onSetDefaultAndLaunch={(gameId, installationId) =>
+          void handleSetDefaultAndLaunch(gameId, installationId)
+        }
+        onDismiss={() => {
+          setLaunchFeedback(null);
+          setLaunchError(null);
+        }}
+      />
 
       <div
         ref={scrollContainerRef}
@@ -176,13 +301,25 @@ export function LibraryPage(): React.JSX.Element {
             selectedGameId={selectedGameId}
             runningGameIds={runningGameIds}
             onSelectGame={setSelectedGameId}
-            onLaunchGame={(gameId) => launchGameMutation.mutate({ gameId })}
+            onLaunchGame={(gameId) => void handleLaunchGame(gameId)}
             onToggleFavorite={(gameId, nextFavorite) =>
               setFavoriteMutation.mutate({ gameId, isFavorite: nextFavorite })
             }
           />
         )}
       </div>
+
+      <ManualRegisterModal
+        isOpen={isManualModalOpen}
+        onClose={() => setIsManualModalOpen(false)}
+        onRegistered={(game) => setSelectedGameId(game.id)}
+      />
+
+      <AmbiguityResolutionModal
+        isOpen={isAmbiguityModalOpen}
+        candidates={ambiguousCandidates}
+        onClose={() => setIsAmbiguityModalOpen(false)}
+      />
     </section>
   );
 }

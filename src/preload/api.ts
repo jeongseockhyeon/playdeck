@@ -64,6 +64,9 @@ export function createPlayDeckApi(invoker: IpcInvoker): PlayDeckApi {
           installationId
         }),
       getRunningGames: () => invokeAllowlisted(invoker, IPC_CHANNELS.LAUNCH_GET_RUNNING_GAMES)
+    },
+    dialog: {
+      pickFile: (input) => invokeAllowlisted(invoker, IPC_CHANNELS.DIALOG_PICK_FILE, input)
     }
   };
 }

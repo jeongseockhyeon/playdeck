@@ -7,7 +7,7 @@ describe('createPlayDeckApi', () => {
     const invoker = vi.fn().mockResolvedValue({ ok: true, data: {}, correlationId: 'cid-1' });
     const api = createPlayDeckApi(invoker);
 
-    expect(Object.keys(api)).toEqual(['app', 'library', 'discovery', 'launch']);
+    expect(Object.keys(api)).toEqual(['app', 'library', 'discovery', 'launch', 'dialog']);
     expect(Object.keys(api.app)).toEqual(['getHealth', 'getVersion', 'getBootstrapStatus', 'quit']);
     expect(Object.keys(api.library)).toEqual([
       'listGames',
@@ -26,6 +26,7 @@ describe('createPlayDeckApi', () => {
       'setDefaultInstallation',
       'getRunningGames'
     ]);
+    expect(Object.keys(api.dialog)).toEqual(['pickFile']);
     expect('ipcRenderer' in api).toBe(false);
     expect('invoke' in api).toBe(false);
 
@@ -40,5 +41,8 @@ describe('createPlayDeckApi', () => {
 
     await api.launch.startGame({ gameId: 'g-1' });
     expect(invoker).toHaveBeenCalledWith(IPC_CHANNELS.LAUNCH_START_GAME, { gameId: 'g-1' });
+
+    await api.dialog.pickFile({ kind: 'executable' });
+    expect(invoker).toHaveBeenCalledWith(IPC_CHANNELS.DIALOG_PICK_FILE, { kind: 'executable' });
   });
 });
