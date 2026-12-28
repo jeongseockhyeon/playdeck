@@ -83,7 +83,7 @@
 
 ## 4. 기술 검증 및 Phase 1 QA `[QA]`
 
-- [ ] **P1-QA-01** `[QA]` Steam/Epic 검색·실행 및 Utility Process 기술 검증 (`VERIFY-01`, `VERIFY-02`, `VERIFY-09`)
+- [x] **P1-QA-01** `[QA]` Steam/Epic 검색·실행 및 Utility Process 기술 검증 (`VERIFY-01`, `VERIFY-02`, `VERIFY-09`)
   - **선행:** `P1-DEV-01`, `P1-DEV-02`, `P1-DEV-04`
   - **범위:**
     - Windows 환경에서 Steam/Epic 로컬 Manifest 파싱, 설치 경로, 실행 방식 실측 검증 (`VERIFY-01`, `VERIFY-02`)
@@ -91,14 +91,14 @@
     - `docs/development/VERIFICATION_REGISTER.md`에 환경·버전·관찰 결과 기록
   - **완료 조건:** `VERIFY-01`, `VERIFY-02`, `VERIFY-09` 검증 기록 완료 및 Blocking 결함 없음
 
-- [ ] **P1-QA-02** `[QA]` Phase 1 기능 안전성 및 실패·복구 경로 검증
+- [x] **P1-QA-02** `[QA]` Phase 1 기능 안전성 및 실패·복구 경로 검증
   - **선행:** `P1-DEV-05`, `P1-DEV-06`
   - **범위:**
     - 검색 실패/중단 시 기존 및 수동 등록 게임 보존, 사라진 설치본의 상태만 갱신되는지 검증
     - 제목만 자동 병합 금지, 실행 실패 시 원인·복구 안내 및 설치 파일 미삭제 확인
   - **완료 조건:** 주요 실패/경계 케이스 검증 완료 및 결함 리포트 정리
 
-- [ ] **P1-QA-03** `[QA]` Playwright E2E 핵심 흐름 검증 및 Phase 1 Gate 확인
+- [x] **P1-QA-03** `[QA]` Playwright E2E 핵심 흐름 검증 및 Phase 1 Gate 확인
   - **선행:** `P1-DO-01`, `P1-QA-01`, `P1-QA-02`
   - **범위:**
     - Playwright로 앱 기동 → 수동 게임 등록 → 검색/필터/즐겨찾기/컬렉션 → 실행 시도/오류 안내 E2E 시나리오 검증
