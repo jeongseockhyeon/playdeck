@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EpicPlatformAdapter } from '@main/infrastructure/platforms/epic/epicPlatformAdapter';
 import { PlatformAdapterError } from '@main/infrastructure/platforms/platformAdapter';
+import type { WindowsRegistryReader } from '@main/infrastructure/platforms/windowsRegistryReader';
 
 describe('EpicPlatformAdapter', () => {
   const tempDirs: string[] = [];
@@ -92,5 +93,53 @@ describe('EpicPlatformAdapter', () => {
     });
 
     await expect(adapter.discoverInstalledGames()).rejects.toThrowError(PlatformAdapterError);
+  });
+
+  it('merges configured epicManifestPaths with registry AppDataPath fallback and isolates missing dirs', async () => {
+    const customDir = mkdtempSync(join(tmpdir(), 'playdeck-epic-custom-'));
+    const registryAppData = mkdtempSync(join(tmpdir(), 'playdeck-epic-reg-'));
+    const registryManifests = join(registryAppData, 'Manifests');
+    const gameDir1 = mkdtempSync(join(tmpdir(), 'playdeck-epic-g1-'));
+    const gameDir2 = mkdtempSync(join(tmpdir(), 'playdeck-epic-g2-'));
+    mkdirSync(registryManifests, { recursive: true });
+    tempDirs.push(customDir, registryAppData, gameDir1, gameDir2);
+
+    writeFileSync(
+      join(customDir, 'custom.item'),
+      JSON.stringify({
+        AppName: 'CustomGame',
+        DisplayName: 'Custom Game',
+        InstallLocation: gameDir1
+      }),
+      'utf8'
+    );
+    writeFileSync(
+      join(registryManifests, 'reg.item'),
+      JSON.stringify({
+        AppName: 'RegGame',
+        DisplayName: 'Registry Game',
+        InstallLocation: gameDir2
+      }),
+      'utf8'
+    );
+
+    const registryReader: WindowsRegistryReader = {
+      readAllowlistedPath: vi.fn(async (id) =>
+        id === 'EPIC_HKLM_WOW64_APPDATA' ? registryAppData : null
+      )
+    };
+
+    const adapter = new EpicPlatformAdapter({
+      epicManifestPaths: [customDir, 'Z:\\Missing\\Epic\\Manifests'],
+      defaultManifestsDir: 'Z:\\Missing\\Default\\Epic\\Manifests',
+      registryReader
+    });
+
+    const response = await adapter.discoverInstalledGames();
+    expect(response.candidates.map((c) => c.platformGameId).sort()).toEqual([
+      'CustomGame',
+      'RegGame'
+    ]);
+    expect(response.warnings.map((w) => w.code)).toContain('EPIC_MANIFEST_DIR_MISSING');
   });
 });
