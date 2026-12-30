@@ -31,7 +31,7 @@ test.describe('PlayDeck Electron app shell', () => {
       await expect(window.getByTestId('app-health')).toContainText('Health: ok');
 
       for (const navLabel of ['Statistics', 'Favorites', 'Collections', 'Settings', 'Library']) {
-        await window.getByRole('button', { name: navLabel }).click();
+        await window.getByRole('button', { name: navLabel, exact: true }).click();
         await expect(window.getByRole('heading', { name: navLabel, exact: true })).toBeVisible();
       }
     } finally {
