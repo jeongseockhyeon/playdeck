@@ -4,6 +4,7 @@ import {
 } from '@main/application/background/backgroundTaskCoordinator';
 import { DiscoverySyncService } from '@main/application/library/discoverySyncService';
 import { createUtilityProcessExecutor } from '@main/infrastructure/workers/utilityProcessRunner';
+import type { DiscoveryWorkerPayload } from '@main/workers/discoveryWorker';
 import type { BackgroundTaskSnapshot } from '@shared/background/types';
 import type { DiscoveryStatusDto } from '@shared/ipc/contracts';
 import type { DiscoverySyncReport } from '@shared/library/types';
@@ -12,7 +13,8 @@ import type { DiscoveryBatchResult } from '@shared/platforms/types';
 export interface DiscoverySessionServiceOptions {
   taskCoordinator: BackgroundTaskCoordinator;
   syncService: DiscoverySyncService;
-  executorFactory?: () => BackgroundTaskExecutor<undefined, DiscoveryBatchResult>;
+  executorFactory?: () => BackgroundTaskExecutor<DiscoveryWorkerPayload, DiscoveryBatchResult>;
+  getDiscoveryPayload?: () => DiscoveryWorkerPayload;
 }
 
 /**
@@ -21,7 +23,11 @@ export interface DiscoverySessionServiceOptions {
 export class DiscoverySessionService {
   private readonly taskCoordinator: BackgroundTaskCoordinator;
   private readonly syncService: DiscoverySyncService;
-  private readonly executorFactory: () => BackgroundTaskExecutor<undefined, DiscoveryBatchResult>;
+  private readonly executorFactory: () => BackgroundTaskExecutor<
+    DiscoveryWorkerPayload,
+    DiscoveryBatchResult
+  >;
+  private readonly getDiscoveryPayload: () => DiscoveryWorkerPayload;
   private lastSyncReport: DiscoverySyncReport | null = null;
 
   constructor(options: DiscoverySessionServiceOptions) {
@@ -30,17 +36,21 @@ export class DiscoverySessionService {
     this.executorFactory =
       options.executorFactory ??
       (() =>
-        createUtilityProcessExecutor<undefined, DiscoveryBatchResult>({ taskType: 'DISCOVERY' }));
+        createUtilityProcessExecutor<DiscoveryWorkerPayload, DiscoveryBatchResult>({
+          taskType: 'DISCOVERY'
+        }));
+    this.getDiscoveryPayload = options.getDiscoveryPayload ?? (() => ({}));
   }
 
   startDiscovery(): BackgroundTaskSnapshot {
     const baseExecutor = this.executorFactory();
+    const payload = this.getDiscoveryPayload();
 
-    return this.taskCoordinator.startTask<undefined, DiscoveryBatchResult>(
+    return this.taskCoordinator.startTask<DiscoveryWorkerPayload, DiscoveryBatchResult>(
       'DISCOVERY',
-      undefined,
-      (taskId, payload, callbacks) =>
-        baseExecutor(taskId, payload, {
+      payload,
+      (taskId, taskPayload, callbacks) =>
+        baseExecutor(taskId, taskPayload, {
           onProgress: callbacks.onProgress,
           onCancelled: callbacks.onCancelled,
           onFailed: callbacks.onFailed,

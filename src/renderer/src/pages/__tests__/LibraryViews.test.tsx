@@ -170,6 +170,10 @@ function renderAppWithLibraryState() {
     },
     dialog: {
       pickFile: vi.fn()
+    },
+    settings: {
+      getDiscovery: vi.fn(),
+      updateDiscovery: vi.fn()
     }
   };
 

@@ -40,3 +40,22 @@ export interface DiscoveryBatchResult {
   hasFailures: boolean;
   preserveExistingData: true;
 }
+
+export interface DiscoveryScanPathsConfig {
+  steamRootPaths: string[];
+  steamLibraryPaths: string[];
+  epicManifestPaths: string[];
+}
+
+export interface DetectedDiscoveryPathDto {
+  platformKey: Exclude<PlatformKey, 'manual'>;
+  source: 'REGISTRY' | 'DEFAULT';
+  path: string;
+  exists: boolean;
+}
+
+export interface DiscoverySettingsStateDto {
+  scanPaths: DiscoveryScanPathsConfig;
+  detectedPaths: DetectedDiscoveryPathDto[];
+  updatedAt: string | null;
+}

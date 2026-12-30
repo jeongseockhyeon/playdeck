@@ -79,6 +79,16 @@
     - 앱 시작 시/수동 새로고침 비동기 검색 진행 표시·취소 UI 및 게임 실행 실패 상세 안내 UI
   - **완료 조건:** 수동 등록·중복 선택·오류 안내 Component Test 및 전체 `lint` / `typecheck` / `test` / `build` 통과
 
+- [x] **P1-DEV-07** `[DEV]` Steam/Epic 다중 드라이브·레지스트리 보조 탐지 및 Settings 스캔 경로 연동
+  - **선행:** `P1-DEV-06`, `P1-QA-01` (`VERIFY-01`, `VERIFY-02` 후속 보완)
+  - **범위:**
+    - `SteamPlatformAdapter`: 사용자 지정 Steam 루트(`steamRootPaths[]`)·추가 라이브러리 폴더(`steamLibraryPaths[]`) + Windows 레지스트리 보조 탐지(`HKCU\Software\Valve\Steam\SteamPath`, `HKLM\SOFTWARE\WOW6432Node\Valve\Steam\InstallPath`) + 기본 경로 병합 순회
+    - `EpicPlatformAdapter`: 사용자 지정 Epic Manifest 폴더(`epicManifestPaths[]`) + Windows 레지스트리 보조 탐지(`HKLM\SOFTWARE\WOW6432Node\Epic Games\EpicGamesLauncher\AppDataPath`) + 기본 경로 병합 순회
+    - **보안 및 격리 원칙:** `execFile('reg.exe', ..., { shell: false })` 및 정적 화이트리스트 키만 읽기 전용 조회(사용자 입력 조합 금지), discovery 중 바이너리 미실행, 일부 경로 누락 시 `warnings` 격리 및 기존/수동 등록 게임 보존
+    - `app_settings` (`Game Discovery` 카테고리) 저장/조회, Typed IPC 노출, `DiscoverySessionService` → `discoveryWorker` 경로 전달
+    - `SettingsPage` (`Platforms` / `Game Discovery` 섹션)에 다중 스캔 경로 추가(폴더 선택기)·삭제, 자동/레지스트리 탐지 상태 표시, 즉시 저장 및 재스캔 트리거 UI 구현 (`UI_UX_GUIDE.md` 8장)
+  - **완료 조건:** 다중 경로/레지스트리 fallback/경고 격리/기존·수동 게임 보존 Unit Test 및 Settings 경로 설정 Component Test 통과, 전체 `lint` / `typecheck` / `test` / `build` 통과
+
 ---
 
 ## 4. 기술 검증 및 Phase 1 QA `[QA]`
@@ -104,3 +114,11 @@
     - Playwright로 앱 기동 → 수동 게임 등록 → 검색/필터/즐겨찾기/컬렉션 → 실행 시도/오류 안내 E2E 시나리오 검증
     - `docs/development/PHASE_GATES.md` Phase 1 DoD 충족 여부 보고 및 사용자 직접 확인
   - **완료 조건:** E2E 테스트 통과 및 사용자 Phase 1 완료 확인
+
+- [ ] **P1-QA-04** `[QA]` 다중 드라이브·레지스트리 보조 탐지 검증 및 Phase 1 Gate 재확인
+  - **선행:** `P1-DEV-07`
+  - **범위:**
+    - 비표준/다중 드라이브 Steam·Epic 환경 및 읽기 전용 레지스트리 보조 탐지/fallback 실측 검증 (`VERIFY-01`, `VERIFY-02` 갱신)
+    - 일부 경로 누락·접근 오류 시 `warnings` 격리, 제목만 자동 병합 금지, 기존/수동 등록 게임 보존 회귀 검증
+    - Playwright E2E (Settings 스캔 경로 추가 → 검색 실행 → 라이브러리 반영) 검증 및 사용자 직접 구동 확인
+  - **완료 조건:** 회귀/E2E 테스트 통과, `VERIFICATION_REGISTER.md` 갱신 완료, 사용자 Phase 1 완료 확인

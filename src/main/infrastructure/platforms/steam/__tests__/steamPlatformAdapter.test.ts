@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlatformAdapterError } from '@main/infrastructure/platforms/platformAdapter';
 import { SteamPlatformAdapter } from '@main/infrastructure/platforms/steam/steamPlatformAdapter';
+import type { WindowsRegistryReader } from '@main/infrastructure/platforms/windowsRegistryReader';
 
 describe('SteamPlatformAdapter', () => {
   const tempDirs: string[] = [];
@@ -88,5 +89,44 @@ describe('SteamPlatformAdapter', () => {
     });
 
     await expect(adapter.discoverInstalledGames()).rejects.toThrowError(PlatformAdapterError);
+  });
+
+  it('merges registry fallback, multiple steamRootPaths, and extra steamLibraryPaths with warning isolation', async () => {
+    const registryRoot = mkdtempSync(join(tmpdir(), 'playdeck-steam-reg-'));
+    const extraLibrary = mkdtempSync(join(tmpdir(), 'playdeck-steam-extralib-'));
+    tempDirs.push(registryRoot, extraLibrary);
+
+    mkdirSync(join(registryRoot, 'steamapps', 'common', 'Half-Life 2'), { recursive: true });
+    mkdirSync(join(extraLibrary, 'steamapps', 'common', 'Hollow Knight'), { recursive: true });
+
+    writeFileSync(
+      join(registryRoot, 'steamapps', 'appmanifest_220.acf'),
+      `"AppState"\n{\n  "appid" "220"\n  "name" "Half-Life 2"\n  "installdir" "Half-Life 2"\n}\n`,
+      'utf8'
+    );
+    writeFileSync(
+      join(extraLibrary, 'steamapps', 'appmanifest_367520.acf'),
+      `"AppState"\n{\n  "appid" "367520"\n  "name" "Hollow Knight"\n  "installdir" "Hollow Knight"\n}\n`,
+      'utf8'
+    );
+
+    const registryReader: WindowsRegistryReader = {
+      readAllowlistedPath: vi.fn(async (id) => (id === 'STEAM_HKCU' ? registryRoot : null))
+    };
+
+    const adapter = new SteamPlatformAdapter({
+      steamRootPaths: ['Z:\\Missing\\SteamRoot'],
+      steamLibraryPaths: [extraLibrary, 'Z:\\Missing\\SteamLib'],
+      defaultSearchPaths: [],
+      registryReader
+    });
+
+    const response = await adapter.discoverInstalledGames();
+    expect(response.candidates.map((c) => `${c.platformGameId}:${c.title}`).sort()).toEqual([
+      '220:Half-Life 2',
+      '367520:Hollow Knight'
+    ]);
+    expect(response.warnings.map((w) => w.code)).toContain('STEAM_ROOT_MISSING');
+    expect(response.warnings.map((w) => w.code)).toContain('STEAM_LIBRARY_MISSING');
   });
 });

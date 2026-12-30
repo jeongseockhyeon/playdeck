@@ -15,6 +15,7 @@ import type {
   ManualGameRegistrationInput,
   ResolveDiscoveryAmbiguityInput
 } from '@shared/library/types';
+import type { DiscoveryScanPathsConfig, DiscoverySettingsStateDto } from '@shared/platforms/types';
 
 export const EmptyIpcRequestSchema = z.union([z.undefined(), z.object({}).strict()]).optional();
 
@@ -111,6 +112,14 @@ export const PickFileDialogSchema = z
   })
   .strict();
 
+export const UpdateDiscoverySettingsSchema = z
+  .object({
+    steamRootPaths: z.array(z.string().trim().min(1)),
+    steamLibraryPaths: z.array(z.string().trim().min(1)),
+    epicManifestPaths: z.array(z.string().trim().min(1))
+  })
+  .strict();
+
 export type PickFileDialogKind = 'executable' | 'directory' | 'image';
 
 export interface PickFileDialogInput {
@@ -201,5 +210,11 @@ export interface PlayDeckApi {
   };
   dialog: {
     pickFile: (input: PickFileDialogInput) => Promise<IpcResult<PickFileDialogResultDto>>;
+  };
+  settings: {
+    getDiscovery: () => Promise<IpcResult<DiscoverySettingsStateDto>>;
+    updateDiscovery: (
+      input: DiscoveryScanPathsConfig
+    ) => Promise<IpcResult<DiscoverySettingsStateDto>>;
   };
 }

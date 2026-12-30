@@ -88,6 +88,7 @@
   - 실행 방식은 `buildPlatformLaunchUri`가 `steam://rungameid/<platformGameId>` URI를 생성하고 `shell.openExternal`을 호출해 Steam 클라이언트/DRM 실행 흐름을 존중함
 - **문서화 동작 vs 경험적 관찰 구분:**
   - 문서화된 VDF/ACF 파싱 및 다중 라이브러리 지원, `steam://rungameid/<appId>` 위임 실행은 구현 및 실측과 일치함. 단, 현재 `SteamPlatformAdapter`는 `steamRootPath` 미지정 시 `C:\Program Files (x86)\Steam`과 `C:\Program Files\Steam`만 탐색하며 Windows 레지스트리(`HKCU\Software\Valve\Steam\SteamPath`) 자동 조회는 수행하지 않음(비표준 경로 설치 시 향후 개선 또는 설정 경로 지정 필요, Non-blocking).
+  - **후속 보완 (`P1-DEV-07` / `P1-QA-04`):** 사용자 실환경 피드백에 따라 다중 드라이브/사용자 지정 경로(`app_settings` + `SettingsPage`) 및 읽기 전용 화이트리스트 레지스트리 보조 탐지 추가 후 재검증 예정.
 
 ### VERIFY-02: Epic Games Manifest 검색, 설치 경로, 실행 방식 (`2026-12-28`)
 
@@ -103,6 +104,7 @@
   - 실행 방식은 `com.epicgames.launcher://apps/<AppName>?action=launch&silent=true` URI를 생성해 `shell.openExternal`로 위임함
 - **문서화 동작 vs 경험적 관찰 구분:**
   - Epic `.item` Manifest 기반 로컬 검색 및 URI 위임 실행은 명세와 일치함. `supportsPlaytimeReference: false`로 설정되어 있어 Phase 1에서는 Epic 클라이언트 플레이타임 참조를 제공하지 않음을 명시적으로 구분함.
+  - **후속 보완 (`P1-DEV-07` / `P1-QA-04`):** 단일 `%ProgramData%` 기본 경로 외 사용자 지정 다중 Manifest 경로(`app_settings` + `SettingsPage`) 및 읽기 전용 레지스트리 보조 탐지 추가 후 재검증 예정.
 
 ### VERIFY-09: Utility Process 작업 격리 및 취소 동작 (`2026-12-28`)
 
