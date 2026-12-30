@@ -172,7 +172,15 @@ function renderAppWithLibraryState() {
       pickFile: vi.fn()
     },
     settings: {
-      getDiscovery: vi.fn(),
+      getDiscovery: vi.fn().mockResolvedValue({
+        ok: true,
+        correlationId: 'cid-settings',
+        data: {
+          scanPaths: { steamRootPaths: [], steamLibraryPaths: [], epicManifestPaths: [] },
+          detectedPaths: [],
+          updatedAt: null
+        }
+      }),
       updateDiscovery: vi.fn()
     }
   };
@@ -181,11 +189,13 @@ function renderAppWithLibraryState() {
     defaultOptions: { queries: { retry: false } }
   });
 
-  return render(
+  const result = render(
     <QueryClientProvider client={queryClient}>
       <App />
     </QueryClientProvider>
   );
+
+  return { ...result, games };
 }
 
 describe('LibraryViews integration', () => {
@@ -294,6 +304,113 @@ describe('LibraryViews integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Scan Games' }));
     await waitFor(() => {
       expect(window.playdeck.discovery.start).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('refreshes Library list automatically when discovery transitions from RUNNING to null with lastSyncReport', async () => {
+    const { games } = renderAppWithLibraryState();
+
+    await waitFor(() => {
+      expect(screen.getByText('Hades')).toBeInTheDocument();
+    });
+
+    (window.playdeck.discovery.start as ReturnType<typeof vi.fn>).mockImplementationOnce(
+      async () => {
+        games.push(makeGame('g3', 'Celeste', false));
+        (window.playdeck.discovery.getStatus as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+          ok: true,
+          correlationId: 'cid-disc-done',
+          data: {
+            activeTask: null,
+            lastSyncReport: {
+              addedCount: 1,
+              updatedCount: 0,
+              markedMissingCount: 0,
+              preservedManualCount: 0,
+              ambiguousCandidates: []
+            }
+          }
+        });
+        return {
+          ok: true,
+          correlationId: 'cid-disc-start',
+          data: {
+            taskId: 'task-1',
+            taskType: 'DISCOVERY',
+            status: 'RUNNING',
+            progress: { current: 1, total: 2, stage: 'steam' },
+            result: null,
+            errorMessage: null,
+            createdAt: '2026-12-30T00:00:00.000Z',
+            startedAt: '2026-12-30T00:00:00.000Z',
+            finishedAt: null
+          }
+        };
+      }
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scan Games' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Celeste')).toBeInTheDocument();
+    });
+  });
+
+  it('refreshes Library list when Rescan Library completes on SettingsPage while LibraryPage is unmounted', async () => {
+    const { games } = renderAppWithLibraryState();
+
+    await waitFor(() => {
+      expect(screen.getByText('Hades')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Rescan Library' })).toBeInTheDocument();
+    });
+
+    (window.playdeck.discovery.start as ReturnType<typeof vi.fn>).mockImplementationOnce(
+      async () => {
+        games.push(makeGame('g4', 'Balatro', false));
+        (window.playdeck.discovery.getStatus as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+          ok: true,
+          correlationId: 'cid-disc-done-settings',
+          data: {
+            activeTask: null,
+            lastSyncReport: {
+              addedCount: 1,
+              updatedCount: 0,
+              markedMissingCount: 0,
+              preservedManualCount: 0,
+              ambiguousCandidates: []
+            }
+          }
+        });
+        return {
+          ok: true,
+          correlationId: 'cid-disc-start-settings',
+          data: {
+            taskId: 'task-2',
+            taskType: 'DISCOVERY',
+            status: 'RUNNING',
+            progress: null,
+            result: null,
+            errorMessage: null,
+            createdAt: '2026-12-30T00:00:00.000Z',
+            startedAt: '2026-12-30T00:00:00.000Z',
+            finishedAt: null
+          }
+        };
+      }
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rescan Library' }));
+    await waitFor(() => {
+      expect(screen.getByText('백그라운드 라이브러리 재스캔을 시작했습니다.')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Library$/ }));
+    await waitFor(() => {
+      expect(screen.getByText('Balatro')).toBeInTheDocument();
     });
   });
 });

@@ -219,4 +219,62 @@ describe('Phase 1 QA Safety and Failure/Recovery Paths (P1-QA-02)', () => {
     expect(fs.existsSync(sentinelFile)).toBe(true);
     expect(fs.readFileSync(sentinelFile, 'utf8')).toBe('important-user-data');
   });
+
+  it('isolates missing multi-drive paths into warnings, preserves manual games, and blocks title-only auto-merge', async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playdeck-qa-multidrive-'));
+    const validSteamLib = path.join(tempDir, 'DriveE', 'SteamLibrary');
+    const validSteamApps = path.join(validSteamLib, 'steamapps');
+    const missingSteamLib = path.join(tempDir, 'DriveZ', 'MissingSteamLibrary');
+    fs.mkdirSync(path.join(validSteamApps, 'common', 'Hades'), { recursive: true });
+    fs.writeFileSync(
+      path.join(validSteamApps, 'appmanifest_1145360.acf'),
+      '"AppState"\n{\n  "appid"\t\t"1145360"\n  "name"\t\t"Hades"\n  "installdir"\t\t"Hades"\n}\n'
+    );
+
+    const { SteamPlatformAdapter } =
+      await import('@main/infrastructure/platforms/steam/steamPlatformAdapter');
+    const adapter = new SteamPlatformAdapter({
+      steamLibraryPaths: [validSteamLib, missingSteamLib],
+      defaultSearchPaths: [],
+      registryReader: { readAllowlistedPath: async () => null }
+    });
+
+    const response = await adapter.discoverInstalledGames();
+    expect(response.candidates.map((c) => c.title)).toEqual(['Hades']);
+    expect(response.warnings.some((w) => w.code === 'STEAM_LIBRARY_MISSING')).toBe(true);
+
+    dbManager = new SqliteDatabaseManager();
+    dbManager.open(':memory:');
+    new MigrationRunner(dbManager).run(INITIAL_MIGRATIONS);
+
+    const manualService = new ManualRegistrationService(dbManager);
+    const syncService = new DiscoverySyncService(dbManager);
+    const libraryService = new LibraryService(dbManager);
+
+    manualService.registerManualGame({
+      title: 'Hades',
+      executablePath: 'D:\\Manual\\Hades\\Hades.exe'
+    });
+
+    const report = syncService.applyDiscoveryResult({
+      candidates: response.candidates,
+      hasFailures: false,
+      preserveExistingData: true,
+      outcomes: [
+        {
+          platformKey: 'steam',
+          status: 'SUCCEEDED',
+          candidates: response.candidates,
+          warnings: response.warnings,
+          errorMessage: null,
+          preserveExistingOnFailure: true
+        }
+      ]
+    });
+
+    expect(report.preservedManualCount).toBe(1);
+    expect(report.ambiguousCandidates).toHaveLength(1);
+    expect(report.ambiguousCandidates[0].reason).toBe('SIMILAR_MANUAL_GAME');
+    expect(libraryService.listGames()).toHaveLength(1);
+  });
 });

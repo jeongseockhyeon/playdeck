@@ -114,4 +114,69 @@ test.describe('Phase 1 Core Library E2E (P1-QA-03)', () => {
       await electronApp.close();
     }
   });
+
+  test('adds custom multi-drive scan paths in Settings, runs discovery, and shows discovered games in Library', async () => {
+    const steamLibDir = path.join(userDataDir, 'CustomDriveE', 'SteamLibrary');
+    const steamAppsDir = path.join(steamLibDir, 'steamapps');
+    fs.mkdirSync(path.join(steamAppsDir, 'common', 'E2E Portal'), { recursive: true });
+    fs.writeFileSync(
+      path.join(steamAppsDir, 'appmanifest_620001.acf'),
+      '"AppState"\n{\n  "appid"\t\t"620001"\n  "name"\t\t"E2E Portal"\n  "installdir"\t\t"E2E Portal"\n}\n'
+    );
+
+    const epicManifestDir = path.join(userDataDir, 'CustomDriveD', 'EpicManifests');
+    const epicGameDir = path.join(userDataDir, 'CustomDriveD', 'EpicGames', 'E2E Celeste');
+    fs.mkdirSync(epicManifestDir, { recursive: true });
+    fs.mkdirSync(epicGameDir, { recursive: true });
+    fs.writeFileSync(path.join(epicGameDir, 'Celeste.exe'), '');
+    fs.writeFileSync(
+      path.join(epicManifestDir, 'e2e-celeste.item'),
+      JSON.stringify({
+        AppName: 'E2ECelesteApp',
+        CatalogItemId: 'cat-e2e-celeste',
+        DisplayName: 'E2E Celeste',
+        InstallLocation: epicGameDir,
+        LaunchExecutable: 'Celeste.exe',
+        bIsIncompleteInstall: false
+      })
+    );
+
+    const appEntry = path.resolve(process.cwd(), 'out/main/index.js');
+    const electronApp = await electron.launch({
+      args: [appEntry, `--user-data-dir=${userDataDir}`],
+      env: {
+        ...process.env,
+        NODE_ENV: 'production'
+      }
+    });
+
+    try {
+      const window = await electronApp.firstWindow();
+      await expect(window.getByRole('heading', { name: 'Library', exact: true })).toBeVisible();
+
+      await window.getByRole('button', { name: 'Settings', exact: true }).click();
+      await expect(window.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+
+      await window.getByLabel('Steam Additional Library Folders').fill(steamLibDir);
+      await window.getByRole('button', { name: 'Add Steam Library' }).click();
+      await expect(window.getByText(steamLibDir)).toBeVisible();
+
+      await window.getByLabel('Epic Games Manifest Folders').fill(epicManifestDir);
+      await window.getByRole('button', { name: 'Add Epic Folder' }).click();
+      await expect(window.getByText(epicManifestDir)).toBeVisible();
+
+      await window.getByRole('button', { name: 'Rescan Library' }).click();
+      await expect(window.getByText('백그라운드 라이브러리 재스캔을 시작했습니다.')).toBeVisible();
+
+      await window.getByRole('button', { name: 'Library', exact: true }).click();
+      await expect(window.getByRole('heading', { name: 'E2E Portal', exact: true })).toBeVisible({
+        timeout: 15_000
+      });
+      await expect(window.getByRole('heading', { name: 'E2E Celeste', exact: true })).toBeVisible({
+        timeout: 15_000
+      });
+    } finally {
+      await electronApp.close();
+    }
+  });
 });

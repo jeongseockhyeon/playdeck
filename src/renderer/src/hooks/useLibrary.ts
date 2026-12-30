@@ -74,13 +74,50 @@ export function useRunningGames(): UseQueryResult<RunningGameStateDto[]> {
   });
 }
 
+function isDiscoveryTaskActive(status: BackgroundTaskSnapshot['status'] | undefined): boolean {
+  return status === 'QUEUED' || status === 'RUNNING' || status === 'CANCELLING';
+}
+
+function didSyncReportChange(
+  previous: DiscoveryStatusDto['lastSyncReport'],
+  next: DiscoveryStatusDto['lastSyncReport']
+): boolean {
+  if (!next) {
+    return false;
+  }
+  if (!previous) {
+    return true;
+  }
+  return JSON.stringify(previous) !== JSON.stringify(next);
+}
+
 export function useDiscoveryStatus(): UseQueryResult<DiscoveryStatusDto> {
+  const queryClient = useQueryClient();
+
   return useQuery({
     queryKey: libraryQueryKeys.discoveryStatus(),
-    queryFn: async () => unwrapIpcResult(await getBridgeApi().discovery.getStatus()),
+    queryFn: async () => {
+      const previousData = queryClient.getQueryData<DiscoveryStatusDto>(
+        libraryQueryKeys.discoveryStatus()
+      );
+      const nextData = unwrapIpcResult(await getBridgeApi().discovery.getStatus());
+
+      const wasActive = isDiscoveryTaskActive(previousData?.activeTask?.status);
+      const isNowActive = isDiscoveryTaskActive(nextData.activeTask?.status);
+      const completedTransition = wasActive && !isNowActive && nextData.lastSyncReport !== null;
+      const reportUpdated =
+        previousData !== undefined &&
+        didSyncReportChange(previousData.lastSyncReport, nextData.lastSyncReport);
+
+      if (completedTransition || reportUpdated) {
+        void queryClient.invalidateQueries({ queryKey: libraryQueryKeys.all });
+      }
+
+      return nextData;
+    },
     refetchInterval: (query) => {
       const status = query.state.data?.activeTask?.status;
-      return status === 'QUEUED' || status === 'RUNNING' || status === 'CANCELLING' ? 750 : false;
+      return isDiscoveryTaskActive(status) ? 750 : false;
     }
   });
 }
@@ -93,7 +130,14 @@ export function useStartDiscoveryMutation(): UseMutationResult<
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => unwrapIpcResult(await getBridgeApi().discovery.start()),
-    onSuccess: () => {
+    onSuccess: (snapshot) => {
+      queryClient.setQueryData<DiscoveryStatusDto>(
+        libraryQueryKeys.discoveryStatus(),
+        (previous) => ({
+          activeTask: snapshot,
+          lastSyncReport: previous?.lastSyncReport ?? null
+        })
+      );
       void queryClient.invalidateQueries({ queryKey: libraryQueryKeys.discoveryStatus() });
     }
   });
