@@ -69,6 +69,18 @@ function setupMockBridge(
     },
     dialog: {
       pickFile: vi.fn()
+    },
+    settings: {
+      getDiscovery: vi.fn().mockResolvedValue({
+        ok: true,
+        correlationId: 'cid-settings',
+        data: {
+          scanPaths: { steamRootPaths: [], steamLibraryPaths: [], epicManifestPaths: [] },
+          detectedPaths: [],
+          updatedAt: null
+        }
+      }),
+      updateDiscovery: vi.fn()
     }
   };
 

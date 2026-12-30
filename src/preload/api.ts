@@ -67,6 +67,11 @@ export function createPlayDeckApi(invoker: IpcInvoker): PlayDeckApi {
     },
     dialog: {
       pickFile: (input) => invokeAllowlisted(invoker, IPC_CHANNELS.DIALOG_PICK_FILE, input)
+    },
+    settings: {
+      getDiscovery: () => invokeAllowlisted(invoker, IPC_CHANNELS.SETTINGS_GET_DISCOVERY),
+      updateDiscovery: (input) =>
+        invokeAllowlisted(invoker, IPC_CHANNELS.SETTINGS_UPDATE_DISCOVERY, input)
     }
   };
 }

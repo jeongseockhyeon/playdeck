@@ -6,10 +6,12 @@ import { GameLaunchService } from '@main/application/launch/gameLaunchService';
 import { DiscoverySyncService } from '@main/application/library/discoverySyncService';
 import { LibraryService } from '@main/application/library/libraryService';
 import { ManualRegistrationService } from '@main/application/library/manualRegistrationService';
+import { DiscoverySettingsService } from '@main/application/settings/discoverySettingsService';
 import { registerAppIpcHandlers } from '@main/ipc/handlers/appIpcHandlers';
 import { registerDialogIpcHandlers } from '@main/ipc/handlers/dialogIpcHandlers';
 import { registerLaunchIpcHandlers } from '@main/ipc/handlers/launchIpcHandlers';
 import { registerLibraryIpcHandlers } from '@main/ipc/handlers/libraryIpcHandlers';
+import { registerSettingsIpcHandlers } from '@main/ipc/handlers/settingsIpcHandlers';
 import { createMainWindow } from '@main/window/createMainWindow';
 
 let startupCoordinator: StartupCoordinator | null = null;
@@ -33,9 +35,11 @@ app.whenReady().then(() => {
     const libraryService = new LibraryService(dbManager);
     const manualRegistrationService = new ManualRegistrationService(dbManager);
     const discoverySyncService = new DiscoverySyncService(dbManager);
+    const discoverySettingsService = new DiscoverySettingsService(dbManager);
     const discoverySessionService = new DiscoverySessionService({
       taskCoordinator: backgroundTaskCoordinator,
-      syncService: discoverySyncService
+      syncService: discoverySyncService,
+      getDiscoveryPayload: () => discoverySettingsService.toWorkerPayload()
     });
 
     const gameLaunchService = new GameLaunchService({ dbManager });
@@ -48,6 +52,7 @@ app.whenReady().then(() => {
     });
 
     registerLaunchIpcHandlers({ gameLaunchService });
+    registerSettingsIpcHandlers({ discoverySettingsService });
   }
 
   createMainWindow();

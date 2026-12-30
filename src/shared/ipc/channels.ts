@@ -22,7 +22,9 @@ export const IPC_CHANNELS = {
   LAUNCH_START_GAME: 'launch:startGame',
   LAUNCH_SET_DEFAULT_INSTALLATION: 'launch:setDefaultInstallation',
   LAUNCH_GET_RUNNING_GAMES: 'launch:getRunningGames',
-  DIALOG_PICK_FILE: 'dialog:pickFile'
+  DIALOG_PICK_FILE: 'dialog:pickFile',
+  SETTINGS_GET_DISCOVERY: 'settings:getDiscovery',
+  SETTINGS_UPDATE_DISCOVERY: 'settings:updateDiscovery'
 } as const;
 
 export type AllowedIpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

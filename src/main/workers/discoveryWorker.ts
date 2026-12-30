@@ -25,7 +25,10 @@ export type DiscoveryWorkHandler = (
 
 export interface DiscoveryWorkerPayload {
   steamRootPath?: string;
+  steamRootPaths?: string[];
+  steamLibraryPaths?: string[];
   epicManifestsDir?: string;
+  epicManifestPaths?: string[];
 }
 
 export async function runPlatformDiscoveryWork(
@@ -34,8 +37,15 @@ export async function runPlatformDiscoveryWork(
 ): Promise<DiscoveryBatchResult> {
   const options = (payload && typeof payload === 'object' ? payload : {}) as DiscoveryWorkerPayload;
   const orchestrator = new DiscoveryOrchestrator([
-    new SteamPlatformAdapter({ steamRootPath: options.steamRootPath }),
-    new EpicPlatformAdapter({ manifestsDir: options.epicManifestsDir })
+    new SteamPlatformAdapter({
+      steamRootPath: options.steamRootPath,
+      steamRootPaths: options.steamRootPaths,
+      steamLibraryPaths: options.steamLibraryPaths
+    }),
+    new EpicPlatformAdapter({
+      manifestsDir: options.epicManifestsDir,
+      epicManifestPaths: options.epicManifestPaths
+    })
   ]);
 
   return orchestrator.runDiscovery({
