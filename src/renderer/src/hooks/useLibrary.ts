@@ -25,6 +25,7 @@ import type {
   ManualGameRegistrationInput,
   ResolveDiscoveryAmbiguityInput
 } from '@shared/library/types';
+import type { DiscoveryScanPathsConfig, DiscoverySettingsStateDto } from '@shared/platforms/types';
 
 function unwrapIpcResult<T>(result: IpcResult<T>): T {
   if (!result.ok) {
@@ -45,7 +46,8 @@ export const libraryQueryKeys = {
   games: (options: LibraryQueryOptions = {}) => ['library', 'games', options] as const,
   collections: () => ['library', 'collections'] as const,
   runningGames: () => ['launch', 'runningGames'] as const,
-  discoveryStatus: () => ['discovery', 'status'] as const
+  discoveryStatus: () => ['discovery', 'status'] as const,
+  discoverySettings: () => ['settings', 'discovery'] as const
 };
 
 export function useLibraryGames(
@@ -164,6 +166,28 @@ export function usePickFileMutation(): UseMutationResult<
 > {
   return useMutation({
     mutationFn: async (input) => unwrapIpcResult(await getBridgeApi().dialog.pickFile(input))
+  });
+}
+
+export function useDiscoverySettings(): UseQueryResult<DiscoverySettingsStateDto> {
+  return useQuery({
+    queryKey: libraryQueryKeys.discoverySettings(),
+    queryFn: async () => unwrapIpcResult(await getBridgeApi().settings.getDiscovery())
+  });
+}
+
+export function useUpdateDiscoverySettingsMutation(): UseMutationResult<
+  DiscoverySettingsStateDto,
+  Error,
+  DiscoveryScanPathsConfig
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input) =>
+      unwrapIpcResult(await getBridgeApi().settings.updateDiscovery(input)),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(libraryQueryKeys.discoverySettings(), updated);
+    }
   });
 }
 

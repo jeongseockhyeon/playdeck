@@ -79,7 +79,7 @@
     - 앱 시작 시/수동 새로고침 비동기 검색 진행 표시·취소 UI 및 게임 실행 실패 상세 안내 UI
   - **완료 조건:** 수동 등록·중복 선택·오류 안내 Component Test 및 전체 `lint` / `typecheck` / `test` / `build` 통과
 
-- [ ] **P1-DEV-07** `[DEV]` Steam/Epic 다중 드라이브·레지스트리 보조 탐지 및 Settings 스캔 경로 연동
+- [x] **P1-DEV-07** `[DEV]` Steam/Epic 다중 드라이브·레지스트리 보조 탐지 및 Settings 스캔 경로 연동
   - **선행:** `P1-DEV-06`, `P1-QA-01` (`VERIFY-01`, `VERIFY-02` 후속 보완)
   - **범위:**
     - `SteamPlatformAdapter`: 사용자 지정 Steam 루트(`steamRootPaths[]`)·추가 라이브러리 폴더(`steamLibraryPaths[]`) + Windows 레지스트리 보조 탐지(`HKCU\Software\Valve\Steam\SteamPath`, `HKLM\SOFTWARE\WOW6432Node\Valve\Steam\InstallPath`) + 기본 경로 병합 순회
