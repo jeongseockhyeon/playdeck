@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '@renderer/components/feedback/EmptyState';
 import { AmbiguityResolutionModal } from '@renderer/components/library/AmbiguityResolutionModal';
 import { DiscoveryStatusBanner } from '@renderer/components/library/DiscoveryStatusBanner';
@@ -7,7 +6,6 @@ import { LaunchFeedbackBanner } from '@renderer/components/library/LaunchFeedbac
 import { LibraryGrid } from '@renderer/components/library/LibraryGrid';
 import { ManualRegisterModal } from '@renderer/components/library/ManualRegisterModal';
 import {
-  libraryQueryKeys,
   useCancelDiscoveryMutation,
   useDiscoveryStatus,
   useLaunchGameMutation,
@@ -23,8 +21,6 @@ import type { InstallationStatus, LibrarySortField, SortDirection } from '@share
 import type { PlatformKey } from '@shared/platforms/types';
 
 export function LibraryPage(): React.JSX.Element {
-  const queryClient = useQueryClient();
-
   const searchQuery = useUiStore((state) => state.searchQuery);
   const sortBy = useUiStore((state) => state.sortBy);
   const sortDirection = useUiStore((state) => state.sortDirection);
@@ -50,7 +46,6 @@ export function LibraryPage(): React.JSX.Element {
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const previousTaskStatusRef = useRef<string | null>(null);
 
   const queryOptions = useMemo(
     () => ({
@@ -83,13 +78,6 @@ export function LibraryPage(): React.JSX.Element {
     activeDiscoveryStatus === 'RUNNING' ||
     activeDiscoveryStatus === 'CANCELLING';
   const ambiguousCandidates = discoveryStatusQuery.data?.lastSyncReport?.ambiguousCandidates ?? [];
-
-  useEffect(() => {
-    if (previousTaskStatusRef.current !== 'COMPLETED' && activeDiscoveryStatus === 'COMPLETED') {
-      void queryClient.invalidateQueries({ queryKey: libraryQueryKeys.all });
-    }
-    previousTaskStatusRef.current = activeDiscoveryStatus;
-  }, [activeDiscoveryStatus, queryClient]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
